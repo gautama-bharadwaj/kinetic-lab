@@ -1,0 +1,18 @@
+# Your training goals, counted in activities. Edit and commit this file (you can
+# do it on GitHub) and the dashboard picks it up on the next publish.
+# Keys: gym, run, hike, ride, tennis, or any Strava sport type such as "Swim".
+# Delete a line to drop that goal.
+
+[yearly]
+gym = 180
+run = 30
+hike = 10
+ride = 15
+tennis = 2
+
+[monthly]
+gym = 15
+run = 2
+hike = 1
+ride = 1
+tennis = 1

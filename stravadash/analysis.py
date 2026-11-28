@@ -57,7 +57,8 @@ def epley_1rm(weight: float, reps: int) -> float:
 def load_activities(conn: sqlite3.Connection) -> pd.DataFrame:
     df = pd.read_sql_query(
         "SELECT id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, "
-        "elevation_gain_m, average_speed_mps, json_extract(summary_json, '$.average_cadence') AS cadence FROM activities",
+        "elevation_gain_m, average_speed_mps, kilojoules, json_extract(summary_json, '$.average_cadence') AS cadence, "
+        "json_extract(summary_json, '$.average_watts') AS average_watts FROM activities",
         conn,
     )
     df["date"] = pd.to_datetime(df["start_date_local"].str[:19], errors="coerce")
@@ -324,7 +325,9 @@ SPORT_NAMES = {"Run": "Running", "TrailRun": "Trail running", "Hike": "Hiking", 
                "AlpineSki": "Skiing", "BackcountrySki": "Backcountry skiing", "NordicSki": "Cross-country skiing",
                "StandUpPaddling": "Stand-up paddling", "Swim": "Swimming", "Walk": "Walking", "Rowing": "Rowing",
                "Kayaking": "Kayaking", "RockClimbing": "Climbing", "Snowboard": "Snowboarding", "Yoga": "Yoga"}
-MAIN_TYPES = GYM_TYPES | RUN_TYPES | {"Hike"}
+CYCLE_TYPES = {"Ride", "VirtualRide", "EBikeRide", "MountainBikeRide", "GravelRide", "EMountainBikeRide",
+               "Velomobile", "Handcycle"}
+MAIN_TYPES = GYM_TYPES | RUN_TYPES | {"Hike"} | CYCLE_TYPES
 
 
 def sport_label(sport_type: str) -> str:
@@ -547,18 +550,20 @@ def _category(sport_type: str) -> str:
         return "Running"
     if sport_type == "Hike":
         return "Hiking"
+    if sport_type in CYCLE_TYPES:
+        return "Cycling"
     return "Other"
 
 
 def monthly_hours(acts: pd.DataFrame, today: date, months: int = 24) -> dict:
-    """Hours moving per month, split into gym / running / hiking / other."""
+    """Hours moving per month, split into gym / running / hiking / cycling / other."""
     index = [str(p) for p in pd.period_range(end=pd.Period(today, "M"), periods=months, freq="M")]
     a = acts.copy()
     a["cat"] = a["sport_type"].map(_category)
     a["month"] = a["date"].dt.to_period("M").astype(str)
     piv = (a.pivot_table(index="month", columns="cat", values="moving_time_s", aggfunc="sum") / 3600).reindex(index).fillna(0)
     return {"months": index, "series": {c: [round(float(v), 1) for v in piv[c]] if c in piv else [0.0] * len(index)
-                                        for c in ("Gym", "Running", "Hiking", "Other")}}
+                                        for c in ("Gym", "Running", "Hiking", "Cycling", "Other")}}
 
 
 def yearly_summary(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, today: date) -> list[dict]:
@@ -680,6 +685,18 @@ def hike_climb_rate(acts: pd.DataFrame, units: Units, today: date) -> dict:
 def highlights(data: dict, units: Units) -> list[dict]:
     """Short, specific lines for the top of the dashboard. kind: win | nudge | info."""
     out: list[dict] = []
+    goals = data.get("goals", [])
+    year_done = [g["label"] for g in goals if g.get("yearly") and g["yearly"]["done"] >= g["yearly"]["target"]]
+    month_done = [g["label"] for g in goals if g.get("monthly") and g["monthly"]["done"] >= g["monthly"]["target"]]
+    month_todo = [g for g in goals if g.get("monthly") and g["monthly"]["done"] < g["monthly"]["target"]]
+    if year_done:
+        out.append({"kind": "win", "text": f"Yearly goal reached: {', '.join(year_done)}."})
+    if month_done:
+        out.append({"kind": "win", "text": f"This month's goal done: {', '.join(month_done)}."})
+    if month_todo:
+        days = month_todo[0]["monthly"]["days_left"]
+        need = ", ".join(f"{g['monthly']['left']} more {g['label'].lower()}" for g in month_todo)
+        out.append({"kind": "nudge", "text": f"To hit this month's goals: {need} ({days} day{'s' if days != 1 else ''} left)."})
     c = data["consistency"]
     if c["this_week"] >= c["weekly_target"]:
         out.append({"kind": "win", "text": f"Weekly goal hit: {c['this_week']} gym sessions this week."})
@@ -745,7 +762,8 @@ def redact(data: dict) -> dict:
 
 
 def build(conn: sqlite3.Connection, today: date | None = None, system: str = "imperial",
-          weekly_target: int = 3, weeks: int = 26) -> dict:
+          weekly_target: int = 3, weeks: int = 26, goals: dict | None = None) -> dict:
+    from stravadash import sports
     today = today or date.today()
     acts = load_activities(conn)
     sets = load_sets(conn)
@@ -778,5 +796,7 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
         data["runs"]["records"] = run_records(load_efforts(conn), today)
     if data["hikes"]["count"]:
         data["hikes"]["climb_rate"] = hike_climb_rate(acts, units, today)
+    data["sports"] = {k: sports.sport_block(acts, k, units, today, weeks) for k in ("gym", "run", "hike", "ride")}
+    data["goals"] = sports.goal_progress(acts, goals or {}, today)
     data["highlights"] = highlights(data, units)
     return data

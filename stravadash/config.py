@@ -17,6 +17,7 @@ class Settings:
     auth_port: int
     units: str = "imperial"
     weekly_target: int = 3
+    goals_path: Path = Path("goals.toml")
 
     @property
     def db_path(self) -> Path:
@@ -46,4 +47,5 @@ def load_settings() -> Settings:
         auth_port=int(os.getenv("STRAVADASH_AUTH_PORT", "8765")),
         units=os.getenv("STRAVADASH_UNITS", "imperial").lower(),
         weekly_target=int(os.getenv("STRAVADASH_WEEKLY_TARGET", "3")),
+        goals_path=Path(os.getenv("STRAVADASH_GOALS", "goals.toml")).expanduser(),
     )
