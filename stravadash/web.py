@@ -7,7 +7,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request
 
 from stravadash import analysis
 
@@ -35,6 +35,13 @@ def create_app(db_path: Path, units: str = "imperial", weekly_target: int = 3, t
     @app.get("/api/summary")
     def summary():
         return jsonify(build())
+
+    @app.get("/activities.js")
+    def activities():
+        with connect() as conn:
+            sets = analysis.load_sets(conn)
+            log = analysis.activity_log(analysis.load_activities(conn), sets, analysis.detect_weight_unit(sets), public=False)
+        return Response(analysis.activity_log_js(log), mimetype="text/javascript")
 
     @app.get("/api/exercise/<path:name>")
     def exercise(name: str):

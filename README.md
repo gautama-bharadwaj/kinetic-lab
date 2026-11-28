@@ -13,23 +13,27 @@ workout description. No Hevy Pro subscription is needed.
 ## What you get
 
 - **Overview:** weekly gym goal and streak, wins and nudges ("New PR on Squat",
-  "9 days since you trained legs"), a year of active days, and this year vs
-  last year.
-- **Gym:** estimated one-rep max over time for every exercise, recent PRs,
-  working sets per muscle group, and days since each muscle group was trained.
-- **Running:** monthly distance, pace on every run, fastest 5k+ and longest run.
-- **Hiking:** elevation and distance per year, biggest climbs.
-- **Heart:** heartbeats per mile on runs (fewer beats for the same distance
-  means a fitter heart), heart rate trends, and weekly cardio minutes against
-  the 150-minute guideline.
-- **Other activities:** cycling, skiing, swimming, tennis and anything else,
+  "9 days since you trained legs"), a year of active days, this year vs last
+  year, all-time bests to chase, hours per month by sport, and a year-by-year
+  table.
+- **Gym:** lifetime totals, weekly volume, PRs per month, how much stronger
+  you are on each lift since your first session, estimated one-rep max over
+  time, working sets per muscle group, rep ranges and favourite training days.
+- **Running:** weekly and monthly distance, pace on every run, and your
+  fastest average pace over 1 mile, 5K, 10K and half marathon distances.
+- **Hiking:** elevation and distance per year, biggest climbs, and climbing
+  speed (feet per hour) as an uphill fitness signal.
+- **Other sports:** cycling, skiing, swimming, tennis and anything else,
   broken down per sport.
+- **Activities:** every activity, filterable by type, year and exercise. Open
+  a gym session to see every set, which lifts were PRs, and how each compares
+  to last time.
 
 Switch between miles and kilometres in the top corner.
 
-| Gym | Heart |
+| Gym | Activities |
 | --- | --- |
-| ![Gym tab](docs/gym.png) | ![Heart tab](docs/heart.png) |
+| ![Gym tab](docs/gym.png) | ![Activities tab](docs/activities.png) |
 
 ## Try it without an account
 

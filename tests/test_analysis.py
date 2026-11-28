@@ -88,6 +88,8 @@ def test_units_query_param(tmp_path):
     assert client.get("/api/summary?units=metric").get_json()["units"]["distance"] == "km"
     assert client.get("/api/summary").get_json()["units"]["distance"] == "mi"
     assert client.get("/?units=metric").status_code == 200
+    acts = client.get("/activities.js")
+    assert acts.mimetype == "text/javascript" and b"Mission Peak" in acts.data  # local view keeps titles
 
 
 def test_other_sports(demo):
@@ -99,7 +101,7 @@ def test_other_sports(demo):
     assert tennis["dist"] is None and tennis["count"] == sum(y["count"] for y in tennis["yearly"])
 
 
-def test_redact_removes_names_keeps_heart_rate(tmp_path):
+def test_redact_removes_names(tmp_path):
     import json
     store = Store(tmp_path / "db.sqlite")
     populate(store, today=TODAY)
@@ -107,27 +109,73 @@ def test_redact_removes_names_keeps_heart_rate(tmp_path):
     text = json.dumps(data, default=str)
     for place in ("Mission Peak", "Mt Tam", "Bay trail", "Tahoe", "Morning Run"):
         assert place not in text
-    assert any(r["hr"] for r in data["runs"]["runs"])
+    assert "heart" not in data and "heartrate" not in text
 
 
-def test_heart_stats(tmp_path):
+def test_gym_summary_and_gains(tmp_path):
     store = Store(tmp_path / "db.sqlite")
     with store.transaction():
-        # Same 5 km at the same pace; heart rate drops from 170 to 150 over the year.
-        for i, (day, hr) in enumerate([("2026-01-05", 170), ("2026-01-12", 168), ("2026-01-19", 169),
-                                        ("2026-10-20", 152), ("2026-11-03", 150), ("2026-11-09", 151)], 1):
-            store.upsert_summary({"id": i, "name": "Run", "sport_type": "Run", "start_date": f"{day}T07:00:00Z",
-                                  "start_date_local": f"{day}T07:00:00Z", "distance": 5000, "moving_time": 1800,
-                                  "average_heartrate": hr, "max_heartrate": hr + 15})
-    h = analysis.build(store.conn, today=TODAY, system="metric")["heart"]
-    assert h["with_hr"] == 6
-    assert h["run_first"]["beats_per"] == 1014  # 169 bpm * 6 min/km
-    assert h["run_recent"]["beats_per"] == 906
-    assert h["beats_change_pct"] < -10
-    assert h["weekly_cardio"]["minutes"][-1] == 30  # this week's run
-    assert h["by_sport"][0] == {"label": "Running", "count": 6, "avg_hr": 160, "max_hr": 185}
+        for i, (day, w) in enumerate([("2026-01-05", 135), ("2026-02-02", 145), ("2026-03-02", 140),
+                                       ("2026-06-01", 155), ("2026-11-09", 165)], 1):
+            gym(store, i, day, f"Bench Press (Barbell)\nSet 1: 95 lbs x 10 [Warm-up]\nSet 2: {w} lbs x 5\nSet 3: {w} lbs x 5\n")
+    data = analysis.build(store.conn, today=TODAY)
+    g = data["gym"]
+    assert g["sessions"] == 5 and g["total_sets"] == 10 and g["total_reps"] == 50
+    assert g["total_volume"] == (135 + 145 + 140 + 155 + 165) * 10
+    assert g["prs_total"] == 3 and g["prs_this_year"] == 3  # Feb, Jun, Nov; Mar was lighter
+    assert sum(g["pr_months"]["prs"]) == 3 and g["pr_months"]["months"][-1] == "2026-11"
+    assert g["rep_ranges"][0]["sets"] == 2  # only the Nov session is inside 90 days
+    assert sum(g["weekdays"]["sessions"]) == 5 and g["weekdays"]["sessions"][0] == 5  # all Mondays
+    gain = data["strength_gains"][0]
+    assert gain["exercise"] == "Bench Press (Barbell)" and gain["pct"] == pytest.approx(22.2, abs=0.1)
+    labels = {b["label"]: b for b in data["bests"]}
+    assert labels["Most volume in one session"]["value"] == 1650
 
 
-def test_heart_without_hr(tmp_path):
-    h = analysis.build(Store(tmp_path / "db.sqlite").conn, today=TODAY)["heart"]
-    assert h["with_hr"] == 0 and "run_monthly" not in h
+def test_years_and_monthly_hours(demo):
+    years = demo["years"]
+    assert years[0]["year"] == TODAY.year and years[0]["partial"] and not years[1]["partial"]
+    assert sum(y["gym_sessions"] for y in years) == demo["gym"]["sessions"]
+    mh = demo["monthly_hours"]
+    assert len(mh["months"]) == 24 and set(mh["series"]) == {"Gym", "Running", "Hiking", "Other"}
+
+
+def test_run_extras_and_climb_rate(tmp_path):
+    store = Store(tmp_path / "db.sqlite")
+    with store.transaction():
+        store.upsert_summary({"id": 1, "name": "Run", "sport_type": "Run", "start_date": "2026-11-10T07:00:00Z",
+                              "start_date_local": "2026-11-10T07:00:00Z", "distance": 10000, "moving_time": 3000})
+        store.upsert_summary({"id": 2, "name": "Run", "sport_type": "Run", "start_date": "2026-11-03T07:00:00Z",
+                              "start_date_local": "2026-11-03T07:00:00Z", "distance": 5000, "moving_time": 1400})
+        store.upsert_summary({"id": 3, "name": "Peak", "sport_type": "Hike", "start_date": "2026-10-03T09:00:00Z",
+                              "start_date_local": "2026-10-03T09:00:00Z", "distance": 10000, "moving_time": 7200,
+                              "total_elevation_gain": 800})
+    data = analysis.build(store.conn, today=TODAY, system="metric")
+    best = {b["label"]: b for b in data["runs"]["best_paces"]}
+    assert best["5K"]["pace_s"] == 280 and best["5K"]["time_s"] == 1400
+    assert best["10K"]["pace_s"] == 300 and "Half marathon" not in best
+    assert data["runs"]["weekly"]["dist"][-1] == 10.0
+    assert data["hikes"]["climb_rate"]["points"][0]["rate"] == 400
+
+
+def test_activity_log(tmp_path):
+    store = Store(tmp_path / "db.sqlite")
+    with store.transaction():
+        gym(store, 1, "2026-10-01", "Bench Press (Barbell)\nSet 1: 95 lbs x 10 [Warm-up]\nSet 2: 135 lbs x 5\n")
+        gym(store, 2, "2026-11-01", "Bench Press (Barbell)\nSet 1: 145 lbs x 5 [Failure]\nPull Up\nSet 1: 8 reps\n")
+        store.upsert_summary({"id": 3, "name": "Mission Peak", "sport_type": "Hike", "start_date": "2026-11-05T09:00:00Z",
+                              "start_date_local": "2026-11-05T09:00:00Z", "distance": 9000, "moving_time": 9000,
+                              "total_elevation_gain": 650})
+    acts, sets = analysis.load_activities(store.conn), analysis.load_sets(store.conn)
+    log = analysis.activity_log(acts, sets, "lb", public=True)
+    assert [a["day"] for a in log] == ["2026-11-05", "2026-11-01", "2026-10-01"]
+    assert log[0]["name"] == "Hiking" and "id" not in log[0] and log[0]["e"] == 650
+    session = log[1]
+    bench, pull = session["ex"]
+    assert bench["sets"] == [[145.0, 5, None, "F"]] and bench["pr"] and bench["prev"] == 157.5
+    assert pull["sets"] == [[None, 8, None, ""]] and "e1rm" not in pull
+    assert session["sets"] == 2 and session["vol"] == 725 and session["prs"] == 1
+    assert log[2]["ex"][0]["sets"][0][3] == "W" and "pr" not in log[2]["ex"][0]
+    private = analysis.activity_log(acts, sets, "lb", public=False)
+    assert private[0]["name"] == "Mission Peak" and private[0]["id"] == 3
+    assert "Mission Peak" not in analysis.activity_log_js(log)

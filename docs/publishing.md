@@ -3,9 +3,11 @@
 `.github/workflows/publish.yml` runs once a day (and on demand from the
 Actions tab): it syncs new activities and publishes the static dashboard.
 
-What gets published is only the exported page: stats, dates, distances,
-heart rate and exercise history. Activity titles are replaced with generic
-labels because they often name places. GPS routes and coordinates are
+What gets published is only the exported page and its activity list: stats,
+dates, distances and exercise history. Activity titles are replaced with
+generic labels because they often name places, and Strava activity ids are
+left out because they link to pages that can show your route. Heart rate is
+not published. GPS routes and coordinates are
 dropped before anything is stored, and the database and Strava tokens never
 leave the encrypted Actions cache.
 

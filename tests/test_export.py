@@ -23,6 +23,9 @@ def test_export_is_static_and_public(tmp_path):
     assert "Mission Peak" not in html and "/static/" not in html
     assert (tmp_path / "site" / "static" / "chart.umd.js").exists()
     assert (tmp_path / "site" / ".nojekyll").exists()
+    acts = (tmp_path / "site" / "activities.js").read_text()
+    assert acts.startswith("window.ACTIVITIES=") and "Bench Press (Barbell)" in acts
+    assert "Mission Peak" not in acts and '"id":' not in acts
 
 
 def test_location_fields_never_stored(tmp_path):

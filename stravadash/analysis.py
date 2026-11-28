@@ -8,6 +8,7 @@ default); distances follow `units` ("imperial" -> mi/ft, "metric" -> km/m).
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -56,7 +57,7 @@ def epley_1rm(weight: float, reps: int) -> float:
 def load_activities(conn: sqlite3.Connection) -> pd.DataFrame:
     df = pd.read_sql_query(
         "SELECT id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, "
-        "elevation_gain_m, average_speed_mps, average_heartrate, max_heartrate FROM activities",
+        "elevation_gain_m, average_speed_mps FROM activities",
         conn,
     )
     df["date"] = pd.to_datetime(df["start_date_local"].str[:19], errors="coerce")
@@ -265,8 +266,7 @@ def run_stats(acts: pd.DataFrame, units: Units, today: date) -> dict:
             "day": str(fastest_5k["day"].iloc[0])},
         "monthly": [{"month": m, "dist": round(float(r["dist"]), 1), "runs": int(r["runs"]),
                      "pace_s": round(float(r["pace_s"]))} for m, r in monthly.iterrows()],
-        "runs": [{"day": str(r["day"]), "name": r["name"], "dist": float(r["dist"]), "pace_s": round(float(r["pace_s"])),
-                  "hr": None if pd.isna(r["average_heartrate"]) else float(r["average_heartrate"])}
+        "runs": [{"day": str(r["day"]), "name": r["name"], "dist": float(r["dist"]), "pace_s": round(float(r["pace_s"]))}
                  for _, r in usable.iterrows()],
     }
 
@@ -290,68 +290,6 @@ def hike_stats(acts: pd.DataFrame, units: Units) -> dict:
         "biggest": [{"day": str(r["day"]), "name": r["name"], "dist": round(float(r["dist"]), 1),
                      "elev": round(float(r["elev"]))} for _, r in top.iterrows()],
     }
-
-
-# --- heart ------------------------------------------------------------------------
-
-CARDIO_GUIDELINE_MIN = 150  # WHO: at least 150 minutes of moderate activity a week
-
-
-def heart_stats(acts: pd.DataFrame, units: Units, today: date, weeks: int = 26) -> dict:
-    """Cardio fitness signals from the heart rate Strava records with each activity.
-
-    Strava's API doesn't expose resting heart rate, so the main signal is
-    heartbeats per mile/km on runs: the same distance costing fewer beats means
-    a stronger heart. Pace and average heart rate are reported alongside.
-    """
-    out: dict = {"guideline_min": CARDIO_GUIDELINE_MIN}
-
-    # Weekly cardio minutes (everything except strength sessions), with or without HR.
-    start = _week_start(today) - timedelta(weeks=weeks - 1)
-    week_index = [start + timedelta(weeks=i) for i in range(weeks)]
-    cardio = acts[~acts["sport_type"].isin(GYM_TYPES)].copy()
-    cardio["week"] = cardio["day"].map(_week_start)
-    mins = (cardio.groupby("week")["moving_time_s"].sum() / 60).reindex(week_index, fill_value=0)
-    out["weekly_cardio"] = {"weeks": [str(w) for w in week_index], "minutes": [round(float(m)) for m in mins]}
-    out["cardio_this_week"] = int(mins.iloc[-1])
-    out["weeks_meeting_guideline"] = int((mins.iloc[:-1] >= CARDIO_GUIDELINE_MIN).sum())
-
-    hr = acts[acts["average_heartrate"].notna() & (acts["average_heartrate"] > 0)].copy()
-    out["with_hr"] = int(len(hr))
-    if hr.empty:
-        return out
-
-    # Average / max HR by sport.
-    by_sport = []
-    for sport, g in hr.groupby("sport_type"):
-        by_sport.append({"label": sport_label(sport), "count": int(len(g)), "avg_hr": round(float(g["average_heartrate"].mean())),
-                         "max_hr": None if g["max_heartrate"].isna().all() else round(float(g["max_heartrate"].max()))})
-    out["by_sport"] = sorted(by_sport, key=lambda x: -x["count"])
-
-    # Runs: heartbeats per distance unit, monthly.
-    runs = hr[hr["sport_type"].isin(RUN_TYPES) & (hr["distance_m"] > 0) & (hr["moving_time_s"] > 0)].copy()
-    runs["dist"] = units.dist(runs["distance_m"])
-    runs = runs[runs["dist"] >= (1.0 if units.distance == "mi" else 1.6)]
-    if runs.empty:
-        return out
-    runs["beats_per"] = runs["average_heartrate"] * runs["moving_time_s"] / 60 / runs["dist"]
-    runs["pace_s"] = runs["moving_time_s"] / runs["dist"]
-    runs["month"] = runs["date"].dt.to_period("M").astype(str)
-    monthly = runs.groupby("month").agg(beats=("beats_per", "median"), hr=("average_heartrate", "mean"),
-                                        pace=("pace_s", "median"), n=("id", "count"))
-    out["run_monthly"] = [{"month": m, "beats_per": round(float(r["beats"])), "avg_hr": round(float(r["hr"])),
-                           "pace_s": round(float(r["pace"])), "runs": int(r["n"])} for m, r in monthly.iterrows()]
-    recent = runs[runs["day"] > today - timedelta(days=90)]
-    earliest = runs.head(max(3, min(10, len(runs) // 4)))
-    out["run_recent"] = None if recent.empty else {
-        "beats_per": round(float(recent["beats_per"].median())), "avg_hr": round(float(recent["average_heartrate"].mean())),
-        "pace_s": round(float(recent["pace_s"].median())), "runs": int(len(recent))}
-    out["run_first"] = {"beats_per": round(float(earliest["beats_per"].median())),
-                        "avg_hr": round(float(earliest["average_heartrate"].mean())),
-                        "pace_s": round(float(earliest["pace_s"].median())), "since": str(earliest["day"].min())}
-    if out["run_recent"]:
-        out["beats_change_pct"] = _pct(out["run_recent"]["beats_per"], out["run_first"]["beats_per"])
-    return out
 
 
 # --- everything else ------------------------------------------------------------
@@ -401,6 +339,69 @@ def other_sports(acts: pd.DataFrame, units: Units) -> dict:
     return {"count": int(len(o)), "hours": round(float(o["hours"].sum()), 1), "sports": sports}
 
 
+# --- activity log ------------------------------------------------------------------
+
+SET_TYPES = {"warmup": "W", "failure": "F", "dropset": "D"}
+
+
+def activity_log(acts: pd.DataFrame, sets: pd.DataFrame, weight_unit: str, public: bool) -> list[dict]:
+    """Every activity, newest first, with the full workout for gym sessions.
+
+    Distances stay in metres and times in seconds so one file serves both unit
+    systems; weights are in your lifting unit. Public builds drop titles and
+    Strava ids (an id links to the activity page, which can show the route).
+    """
+    units = Units(weight=weight_unit)
+    ws = _working_sets(sets, units)
+    # Best e1RM per exercise per day, the previous session's best, and the best before that day.
+    daily = ws.groupby(["exercise", "day"])["e1rm"].max().reset_index().sort_values(["exercise", "day"])
+    daily["prev"] = daily.groupby("exercise")["e1rm"].shift(1)
+    daily["best_before"] = daily.groupby("exercise")["e1rm"].transform(lambda x: x.cummax().shift(1))
+    lookup = {(r.exercise, r.day): r for r in daily.itertuples()}
+
+    by_activity = {aid: g.sort_values(["exercise_index", "set_index"]) for aid, g in sets.groupby("activity_id")}
+    wt = units.wt
+    out = []
+    for r in acts.sort_values("date", ascending=False).itertuples():
+        item = {"day": str(r.day), "type": r.sport_type, "cat": _category(r.sport_type), "label": sport_label(r.sport_type),
+                "name": sport_label(r.sport_type) if public else r.name, "m": round(float(r.distance_m)),
+                "s": int(r.moving_time_s or 0), "e": round(float(r.elevation_gain_m), 1)}
+        if not public:
+            item["id"] = int(r.id)
+        g = by_activity.get(r.id)
+        if g is not None:
+            exercises, volume, n_sets, prs = [], 0.0, 0, 0
+            for (_, name), x in g.groupby(["exercise_index", "exercise"], sort=True):
+                rows = []
+                for st in x.itertuples():
+                    w = None if pd.isna(st.weight_kg) or not st.weight_kg else round(float(wt(st.weight_kg)), 1)
+                    reps = None if pd.isna(st.reps) else int(st.reps)
+                    dur = None if pd.isna(st.duration_s) else int(st.duration_s)
+                    rows.append([w, reps, dur, SET_TYPES.get(st.set_type, "")])
+                    if st.set_type != "warmup":
+                        n_sets += 1
+                        if w and reps:
+                            volume += w * reps
+                ex = {"name": name, "group": muscle_group(name), "sets": rows}
+                d = lookup.get((name, r.day))
+                if d is not None:
+                    ex["e1rm"] = float(d.e1rm)
+                    if not pd.isna(d.prev):
+                        ex["prev"] = float(d.prev)
+                    if not pd.isna(d.best_before) and d.e1rm > d.best_before:
+                        ex["pr"] = True
+                        prs += 1
+                exercises.append(ex)
+            item.update(ex=exercises, vol=round(volume), sets=n_sets, prs=prs)
+        out.append(item)
+    return out
+
+
+def activity_log_js(log: list[dict]) -> str:
+    """The log as a script, so the page can load it on demand even when opened from disk."""
+    return "window.ACTIVITIES=" + json.dumps(log, separators=(",", ":"), default=str).replace("</", "<\\/") + ";\n"
+
+
 # --- comparisons & highlights ------------------------------------------------------
 
 def period_totals(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, start: date, end: date) -> dict:
@@ -438,6 +439,178 @@ def comparisons(acts, sets, units, today: date) -> dict:
     return out
 
 
+# --- lifetime gym stats ------------------------------------------------------------
+
+REP_RANGES = (("Strength (1-5 reps)", 1, 5), ("Hypertrophy (6-12)", 6, 12), ("Endurance (13+)", 13, 10_000))
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def gym_summary(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, today: date, months: int = 24) -> dict:
+    """Lifetime totals, session length, PR momentum, rep ranges and favourite training days."""
+    gym = acts[acts["sport_type"].isin(GYM_TYPES)].copy()
+    if gym.empty:
+        return {"sessions": 0}
+    ws = _working_sets(sets, units)
+    mins = gym["moving_time_s"].where(gym["moving_time_s"] > 0, gym["elapsed_time_s"]).fillna(0) / 60
+    gym["minutes"] = mins
+    timed = gym[(gym["minutes"] >= 10) & (gym["minutes"] <= 300)]
+    recent = timed[timed["day"] > today - timedelta(days=90)]
+    earlier = timed[timed["day"] <= today - timedelta(days=90)]
+
+    prs = personal_records(sets, units, date.min)
+    pr_months = pd.Series([p["day"][:7] for p in prs], dtype=object).value_counts()
+    month_index = [str(p) for p in pd.period_range(end=pd.Period(today, "M"), periods=months, freq="M")]
+    gym["month"] = gym["date"].dt.to_period("M").astype(str)
+    sessions_by_month = gym.groupby("month").size()
+
+    last_year = ws[ws["day"] > today - timedelta(days=90)]
+    ranges = [{"label": label, "sets": int(((last_year["reps"] >= lo) & (last_year["reps"] <= hi)).sum())}
+              for label, lo, hi in REP_RANGES]
+    year_gym = gym[gym["day"] > today - timedelta(days=364)]
+    weekday = year_gym["date"].dt.day_of_week.value_counts().reindex(range(7), fill_value=0)
+    return {
+        "sessions": int(len(gym)),
+        "first_day": str(gym["day"].min()),
+        "total_volume": round(float(ws["volume"].sum())),
+        "total_sets": int(len(ws)),
+        "total_reps": int(ws["reps"].sum()),
+        "total_hours": round(float(timed["minutes"].sum()) / 60),
+        "avg_minutes_recent": round(float(recent["minutes"].mean())) if len(recent) else None,
+        "avg_minutes_before": round(float(earlier["minutes"].mean())) if len(earlier) else None,
+        "sets_per_session_recent": round(len(ws[ws["day"] > today - timedelta(days=90)]) / max(1, len(recent)), 1) if len(recent) else None,
+        "prs_total": len(prs),
+        "prs_this_year": sum(p["day"] >= str(today.replace(month=1, day=1)) for p in prs),
+        "pr_months": {"months": month_index, "prs": [int(pr_months.get(m, 0)) for m in month_index],
+                      "sessions": [int(sessions_by_month.get(m, 0)) for m in month_index]},
+        "rep_ranges": ranges,
+        "weekdays": {"labels": list(WEEKDAYS), "sessions": [int(x) for x in weekday]},
+    }
+
+
+def strength_gains(exercises: list[dict], min_sessions: int = 5, limit: int = 10) -> list[dict]:
+    """Exercises with the biggest rise in estimated 1RM from the first session to the best one."""
+    rows = [{"exercise": e["exercise"], "first": e["first_e1rm"], "best": e["best_e1rm"], "pct": e["all_time_change_pct"],
+             "sessions": e["sessions"], "since": e["first"]}
+            for e in exercises if e.get("best_e1rm") and e.get("all_time_change_pct") is not None and e["sessions"] >= min_sessions]
+    return sorted(rows, key=lambda r: -r["pct"])[:limit]
+
+
+# --- across all sports ------------------------------------------------------------
+
+def _category(sport_type: str) -> str:
+    if sport_type in GYM_TYPES:
+        return "Gym"
+    if sport_type in RUN_TYPES:
+        return "Running"
+    if sport_type == "Hike":
+        return "Hiking"
+    return "Other"
+
+
+def monthly_hours(acts: pd.DataFrame, today: date, months: int = 24) -> dict:
+    """Hours moving per month, split into gym / running / hiking / other."""
+    index = [str(p) for p in pd.period_range(end=pd.Period(today, "M"), periods=months, freq="M")]
+    a = acts.copy()
+    a["cat"] = a["sport_type"].map(_category)
+    a["month"] = a["date"].dt.to_period("M").astype(str)
+    piv = (a.pivot_table(index="month", columns="cat", values="moving_time_s", aggfunc="sum") / 3600).reindex(index).fillna(0)
+    return {"months": index, "series": {c: [round(float(v), 1) for v in piv[c]] if c in piv else [0.0] * len(index)
+                                        for c in ("Gym", "Running", "Hiking", "Other")}}
+
+
+def yearly_summary(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, today: date) -> list[dict]:
+    """Totals for every calendar year, newest first (the current year runs to today)."""
+    if acts.empty:
+        return []
+    out = []
+    for year in range(today.year, acts["date"].dt.year.min() - 1, -1):
+        start, end = date(year, 1, 1), min(date(year, 12, 31), today)
+        t = period_totals(acts, sets, units, start, end)
+        a = acts[(acts["day"] >= start) & (acts["day"] <= end)]
+        t.update(year=year, partial=end < date(year, 12, 31), runs=int(a["sport_type"].isin(RUN_TYPES).sum()),
+                 hikes=int((a["sport_type"] == "Hike").sum()))
+        out.append(t)
+    return out
+
+
+def all_time_bests(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, longest_streak: int) -> list[dict]:
+    """Records worth chasing: best week and month in the gym, biggest volume week, longest run, biggest climb."""
+    out: list[dict] = []
+    gym = acts[acts["sport_type"].isin(GYM_TYPES)].copy()
+    if len(gym):
+        gym["week"] = gym["day"].map(_week_start)
+        wk = gym.groupby("week").size()
+        best_wk = wk[wk == wk.max()].index.max()  # most recent week that ties the record
+        out.append({"label": "Most gym sessions in a week", "value": int(wk.max()), "unit": "sessions", "when": f"week of {best_wk}"})
+        gym["month"] = gym["date"].dt.to_period("M").astype(str)
+        mo = gym.groupby("month").size()
+        best_mo = mo[mo == mo.max()].index.max()
+        out.append({"label": "Most gym sessions in a month", "value": int(mo.max()), "unit": "sessions", "when": best_mo})
+        out.append({"label": "Longest weekly streak", "value": int(longest_streak), "unit": "weeks", "when": "hitting your target"})
+    ws = _working_sets(sets, units)
+    if len(ws):
+        ws["week"] = ws["day"].map(_week_start)
+        vol = ws.groupby("week")["volume"].sum()
+        out.append({"label": "Most volume in a week", "value": round(float(vol.max())), "unit": units.weight, "when": f"week of {vol.idxmax()}"})
+        per = ws.groupby("activity_id")["volume"].sum()
+        day = ws.loc[ws["activity_id"] == per.idxmax(), "day"].iloc[0]
+        out.append({"label": "Most volume in one session", "value": round(float(per.max())), "unit": units.weight, "when": str(day)})
+    runs = acts[acts["sport_type"].isin(RUN_TYPES) & (acts["distance_m"] > 0)]
+    if len(runs):
+        r = runs.loc[runs["distance_m"].idxmax()]
+        out.append({"label": "Longest run", "value": round(float(units.dist(r["distance_m"])), 1), "unit": units.distance, "when": str(r["day"])})
+        runs = runs.assign(month=runs["date"].dt.to_period("M").astype(str))
+        m = runs.groupby("month")["distance_m"].sum()
+        out.append({"label": "Biggest running month", "value": round(float(units.dist(m.max())), 1), "unit": units.distance, "when": m.idxmax()})
+    hikes = acts[acts["sport_type"] == "Hike"]
+    if len(hikes):
+        h = hikes.loc[hikes["elevation_gain_m"].idxmax()]
+        out.append({"label": "Biggest climb in one hike", "value": round(float(units.elev(h["elevation_gain_m"]))), "unit": units.elevation, "when": str(h["day"])})
+    a = acts.assign(month=acts["date"].dt.to_period("M").astype(str))
+    if len(a):
+        hrs = a.groupby("month")["moving_time_s"].sum() / 3600
+        out.append({"label": "Most active month", "value": round(float(hrs.max()), 1), "unit": "hours", "when": hrs.idxmax()})
+    return out
+
+
+def run_extras(acts: pd.DataFrame, units: Units, today: date, weeks: int = 26) -> dict:
+    """Weekly distance and the fastest average pace at standard distances (whole-run averages)."""
+    runs = acts[acts["sport_type"].isin(RUN_TYPES) & (acts["distance_m"] > 0) & (acts["moving_time_s"] > 0)].copy()
+    start = _week_start(today) - timedelta(weeks=weeks - 1)
+    week_index = [start + timedelta(weeks=i) for i in range(weeks)]
+    runs["week"] = runs["day"].map(_week_start)
+    dist = units.dist(runs.groupby("week")["distance_m"].sum()).reindex(week_index, fill_value=0)
+    best = []
+    for label, meters in (("1 mile", 1609.344), ("5K", 5000), ("10K", 10000), ("Half marathon", 21097.5), ("Marathon", 42195)):
+        ok = runs[runs["distance_m"] >= meters * 0.98]
+        if ok.empty:
+            continue
+        ok = ok.assign(sec_per_m=ok["moving_time_s"] / ok["distance_m"])
+        r = ok.loc[ok["sec_per_m"].idxmin()]
+        per_unit = 1609.344 if units.distance == "mi" else 1000.0
+        best.append({"label": label, "pace_s": round(float(r["sec_per_m"] * per_unit)), "time_s": round(float(r["sec_per_m"] * meters)),
+                     "day": str(r["day"]), "dist": round(float(units.dist(r["distance_m"])), 2), "count": int(len(ok))})
+    return {"weekly": {"weeks": [str(w) for w in week_index], "dist": [round(float(d), 1) for d in dist]}, "best_paces": best}
+
+
+def hike_climb_rate(acts: pd.DataFrame, units: Units, today: date) -> dict:
+    """Vertical speed on hikes (elevation per moving hour): a good uphill fitness signal."""
+    h = acts[(acts["sport_type"] == "Hike") & (acts["elevation_gain_m"] >= 100) & (acts["moving_time_s"] >= 1800)].copy()
+    if h.empty:
+        return {"count": 0}
+    h["rate"] = units.elev(h["elevation_gain_m"]) / (h["moving_time_s"] / 3600)
+    recent = h[h["day"] > today - timedelta(days=365)]
+    before = h[h["day"] <= today - timedelta(days=365)]
+    return {
+        "count": int(len(h)),
+        "points": [{"day": str(r["day"]), "rate": round(float(r["rate"])), "elev": round(float(units.elev(r["elevation_gain_m"]))),
+                    "dist": round(float(units.dist(r["distance_m"])), 1)} for _, r in h.iterrows()],
+        "recent_median": round(float(recent["rate"].median())) if len(recent) else None,
+        "before_median": round(float(before["rate"].median())) if len(before) else None,
+        "change_pct": _pct(recent["rate"].median(), before["rate"].median()) if len(recent) and len(before) else None,
+    }
+
+
 def highlights(data: dict, units: Units) -> list[dict]:
     """Short, specific lines for the top of the dashboard. kind: win | nudge | info."""
     out: list[dict] = []
@@ -462,11 +635,20 @@ def highlights(data: dict, units: Units) -> list[dict]:
         cur, chg = ytd["current"][key], ytd["change_pct"][key]
         if cur and chg is not None and chg > 0:
             out.append({"kind": "win", "text": f"{cur:,.0f} {label} this year, up {chg:g}% on where you were this time last year."})
-    h = data["heart"]
-    if h.get("beats_change_pct") is not None and h["beats_change_pct"] < 0:
-        out.append({"kind": "win", "text": f"Your heart is getting stronger: recent runs take {abs(h['beats_change_pct']):g}% fewer heartbeats per {units.distance} than your first ones."})
-    if h["cardio_this_week"] >= h["guideline_min"]:
-        out.append({"kind": "win", "text": f"{h['cardio_this_week']} cardio minutes this week, past the {h['guideline_min']}-minute guideline."})
+    g = data["gym"]
+    if g.get("sessions"):
+        step = 100 if g["sessions"] >= 200 else 50
+        nxt = (g["sessions"] // step + 1) * step
+        if nxt - g["sessions"] <= 10:
+            out.append({"kind": "nudge", "text": f"{nxt - g['sessions']} more sessions to reach {nxt:,} gym sessions."})
+        if g["prs_this_year"]:
+            out.append({"kind": "win", "text": f"{g['prs_this_year']} personal records set so far this year."})
+        pm = g["pr_months"]["sessions"]
+        if len(pm) > 1 and pm[-1] and pm[-1] >= max(pm[:-1]):
+            out.append({"kind": "win", "text": f"{pm[-1]} gym sessions this month, your best month in the last two years."})
+    hc = data["hikes"].get("climb_rate", {})
+    if hc.get("change_pct") and hc["change_pct"] > 0:
+        out.append({"kind": "win", "text": f"You climb faster on hikes: {hc['recent_median']:,} {units.elevation}/hour this year, up {hc['change_pct']:g}% on before."})
     improving = [e for e in data["exercises"] if e.get("change_pct") and e["change_pct"] > 0]
     improving.sort(key=lambda e: -e["change_pct"])
     if improving:
@@ -480,7 +662,7 @@ def redact(data: dict) -> dict:
 
     Activity titles often name the trail or neighbourhood ("Mission Peak"),
     so they become generic labels. Nothing else in the output carries GPS,
-    times of day or account details. (Heart rate is kept: GB is happy to share it.)
+    times of day or account details.
     """
     for r in data["runs"].get("runs", []):
         r["name"] = "Run"
@@ -514,8 +696,15 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
         "runs": run_stats(acts, units, today),
         "hikes": hike_stats(acts, units),
         "other": other_sports(acts, units),
-        "heart": heart_stats(acts, units, today),
         "compare": comparisons(acts, sets, units, today),
     }
+    data["gym"] = gym_summary(acts, sets, units, today)
+    data["strength_gains"] = strength_gains(data["exercises"])
+    data["years"] = yearly_summary(acts, sets, units, today)
+    data["bests"] = all_time_bests(acts, sets, units, data["consistency"]["longest_streak_weeks"])
+    data["monthly_hours"] = monthly_hours(acts, today)
+    data["runs"].update(run_extras(acts, units, today, weeks) if data["runs"]["count"] else {})
+    if data["hikes"]["count"]:
+        data["hikes"]["climb_rate"] = hike_climb_rate(acts, units, today)
     data["highlights"] = highlights(data, units)
     return data
