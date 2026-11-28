@@ -40,7 +40,8 @@ def create_app(db_path: Path, units: str = "imperial", weekly_target: int = 3, t
     def activities():
         with connect() as conn:
             sets = analysis.load_sets(conn)
-            log = analysis.activity_log(analysis.load_activities(conn), sets, analysis.detect_weight_unit(sets), public=False)
+            log = analysis.activity_log(analysis.load_activities(conn), sets, analysis.detect_weight_unit(sets), public=False,
+                                        efforts=analysis.load_efforts(conn), splits=analysis.load_splits(conn))
         return Response(analysis.activity_log_js(log), mimetype="text/javascript")
 
     @app.get("/api/exercise/<path:name>")

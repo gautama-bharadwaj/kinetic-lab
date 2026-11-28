@@ -28,15 +28,28 @@ def act(i, sport, date):
             "start_date_local": date, "distance": 1000.0, "moving_time": 600}
 
 
-def test_sync_fetches_details_only_for_gym(tmp_path):
+def test_sync_fetches_details_for_gym_and_runs(tmp_path):
     store = Store(tmp_path / "db.sqlite")
     acts = [act(1, "Run", "2026-01-01T10:00:00Z"), act(2, "WeightTraining", "2026-01-02T10:00:00Z"),
             act(3, "Hike", "2026-01-03T10:00:00Z")]
-    client = FakeClient(acts, {2: {**acts[1], "description": GYM_DESC}})
+    run_detail = {**acts[0], "description": "Set 1: 100 lbs x 5",  # must not be parsed as a workout
+                  "splits_standard": [{"split": 1, "distance": 1000.0, "moving_time": 300, "elapsed_time": 310,
+                                       "elevation_difference": 4.2, "average_heartrate": 150}],
+                  "splits_metric": [{"split": 1, "distance": 1000.0, "moving_time": 300, "elapsed_time": 310,
+                                     "elevation_difference": 4.2}],
+                  "best_efforts": [{"name": "400m", "distance": 400, "elapsed_time": 110, "moving_time": 110,
+                                    "start_index": 5, "end_index": 50, "pr_rank": 1}],
+                  "map": {"summary_polyline": "abc"}}
+    client = FakeClient(acts, {1: run_detail, 2: {**acts[1], "description": GYM_DESC}})
     stats = sync(store, client, log=lambda *_: None)
-    assert stats == {"listed": 3, "details": 1, "sets": 2, "complete": True}
-    assert client.detail_calls == 1
+    assert stats == {"listed": 3, "details": 2, "sets": 2, "complete": True}
+    assert client.detail_calls == 2
     assert store.gym_summary() == {"workouts": 1, "exercises": 1, "sets": 2}
+    splits = store.conn.execute("SELECT unit, split, distance_m, moving_time_s, elevation_diff_m FROM run_splits ORDER BY unit").fetchall()
+    assert [tuple(r) for r in splits] == [("km", 1, 1000.0, 300, 4.2), ("mi", 1, 1000.0, 300, 4.2)]
+    assert tuple(store.conn.execute("SELECT name, elapsed_time_s FROM best_efforts").fetchone()) == ("400m", 110)
+    raw = store.conn.execute("SELECT summary_json FROM activities WHERE id=1").fetchone()[0]
+    assert "polyline" not in raw and "best_efforts" not in raw
 
     # second sync is incremental and doesn't refetch old gym sessions
     client2 = FakeClient([acts[2]], {})

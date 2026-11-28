@@ -57,7 +57,7 @@ def epley_1rm(weight: float, reps: int) -> float:
 def load_activities(conn: sqlite3.Connection) -> pd.DataFrame:
     df = pd.read_sql_query(
         "SELECT id, name, sport_type, start_date_local, distance_m, moving_time_s, elapsed_time_s, "
-        "elevation_gain_m, average_speed_mps FROM activities",
+        "elevation_gain_m, average_speed_mps, json_extract(summary_json, '$.average_cadence') AS cadence FROM activities",
         conn,
     )
     df["date"] = pd.to_datetime(df["start_date_local"].str[:19], errors="coerce")
@@ -65,6 +65,31 @@ def load_activities(conn: sqlite3.Connection) -> pd.DataFrame:
     for c in ("distance_m", "moving_time_s", "elevation_gain_m"):
         df[c] = df[c].fillna(0)
     return df.sort_values("date").reset_index(drop=True)
+
+
+EFFORT_LABELS = {"400m": "400 m", "1/2 mile": "½ mile", "1k": "1 km", "1 mile": "1 mile", "2 mile": "2 miles", "5k": "5K",
+                 "10k": "10K", "15k": "15K", "10 mile": "10 miles", "20k": "20K", "Half-Marathon": "Half marathon",
+                 "30k": "30K", "Marathon": "Marathon", "50k": "50K"}
+
+
+def load_efforts(conn: sqlite3.Connection) -> pd.DataFrame:
+    """Strava's best efforts within each run (fastest 1K, mile, 5K... inside that run)."""
+    df = pd.read_sql_query(
+        "SELECT e.activity_id, e.name, e.distance_m, e.elapsed_time_s, a.start_date_local FROM best_efforts e "
+        "JOIN activities a ON a.id = e.activity_id WHERE e.elapsed_time_s > 0", conn)
+    df["date"] = pd.to_datetime(df["start_date_local"].str[:19], errors="coerce")
+    df["day"] = df["date"].dt.date
+    df = df.sort_values(["date", "activity_id"]).reset_index(drop=True)
+    # rank: 1 = fastest ever at this distance; pr: beat every earlier effort (first ever is not a PR).
+    df["rank"] = df.groupby("name")["elapsed_time_s"].rank(method="min").astype(int)
+    prev_best = df.groupby("name")["elapsed_time_s"].transform(lambda x: x.cummin().shift(1))
+    df["pr"] = df["elapsed_time_s"] < prev_best
+    df["first"] = prev_best.isna()
+    return df
+
+
+def load_splits(conn: sqlite3.Connection) -> pd.DataFrame:
+    return pd.read_sql_query("SELECT * FROM run_splits ORDER BY activity_id, unit, split", conn)
 
 
 def load_sets(conn: sqlite3.Connection) -> pd.DataFrame:
@@ -344,7 +369,8 @@ def other_sports(acts: pd.DataFrame, units: Units) -> dict:
 SET_TYPES = {"warmup": "W", "failure": "F", "dropset": "D"}
 
 
-def activity_log(acts: pd.DataFrame, sets: pd.DataFrame, weight_unit: str, public: bool) -> list[dict]:
+def activity_log(acts: pd.DataFrame, sets: pd.DataFrame, weight_unit: str, public: bool,
+                 efforts: pd.DataFrame | None = None, splits: pd.DataFrame | None = None) -> list[dict]:
     """Every activity, newest first, with the full workout for gym sessions.
 
     Distances stay in metres and times in seconds so one file serves both unit
@@ -360,6 +386,15 @@ def activity_log(acts: pd.DataFrame, sets: pd.DataFrame, weight_unit: str, publi
     lookup = {(r.exercise, r.day): r for r in daily.itertuples()}
 
     by_activity = {aid: g.sort_values(["exercise_index", "set_index"]) for aid, g in sets.groupby("activity_id")}
+    order = {n: i for i, n in enumerate(EFFORT_LABELS)}
+    run_efforts = {} if efforts is None else {
+        aid: [[EFFORT_LABELS.get(e.name, e.name), int(e.elapsed_time_s), int(e.rank), "pr" if e.pr else "first" if e.first else ""]
+              for e in sorted(g.itertuples(), key=lambda e: (order.get(e.name, 99), e.distance_m or 0))]
+        for aid, g in efforts.groupby("activity_id")}
+    run_splits = {} if splits is None else {
+        aid: {u: [[round(float(x.distance_m or 0)), int(x.moving_time_s or 0), round(float(x.elevation_diff_m or 0), 1)]
+                  for x in gu.itertuples()] for u, gu in g.groupby("unit")}
+        for aid, g in splits.groupby("activity_id")}
     wt = units.wt
     out = []
     for r in acts.sort_values("date", ascending=False).itertuples():
@@ -368,6 +403,14 @@ def activity_log(acts: pd.DataFrame, sets: pd.DataFrame, weight_unit: str, publi
                 "s": int(r.moving_time_s or 0), "e": round(float(r.elevation_gain_m), 1)}
         if not public:
             item["id"] = int(r.id)
+        if r.sport_type in RUN_TYPES:
+            item["el"] = int(r.elapsed_time_s or 0)
+            if r.cadence is not None and not pd.isna(r.cadence) and r.cadence > 0:
+                item["cad"] = round(float(r.cadence) * 2)  # Strava reports one foot; steps per minute is double
+            if r.id in run_splits:
+                item["spl"] = run_splits[r.id]
+            if r.id in run_efforts:
+                item["be"] = run_efforts[r.id]
         g = by_activity.get(r.id)
         if g is not None:
             exercises, volume, n_sets, prs = [], 0.0, 0, 0
@@ -593,6 +636,29 @@ def run_extras(acts: pd.DataFrame, units: Units, today: date, weeks: int = 26) -
     return {"weekly": {"weeks": [str(w) for w in week_index], "dist": [round(float(d), 1) for d in dist]}, "best_paces": best}
 
 
+def run_records(efforts: pd.DataFrame, today: date) -> dict:
+    """Personal records from Strava's best efforts, with how each one improved over time."""
+    if efforts.empty:
+        return {"distances": [], "recent": []}
+    out = []
+    for name in [n for n in EFFORT_LABELS if n in set(efforts["name"])]:
+        g = efforts[efforts["name"] == name]
+        best = g.loc[g["elapsed_time_s"].idxmin()]
+        progression = g[g["pr"] | g["first"]]
+        out.append({
+            "key": name, "label": EFFORT_LABELS[name], "distance_m": float(best["distance_m"]),
+            "time_s": int(best["elapsed_time_s"]), "day": str(best["day"]), "count": int(len(g)),
+            "prs": int(g["pr"].sum()),
+            "first_time_s": int(g["elapsed_time_s"].iloc[0]),
+            "points": [[str(d), int(t)] for d, t in zip(g["day"], g["elapsed_time_s"])],
+            "progression": [[str(d), int(t)] for d, t in zip(progression["day"], progression["elapsed_time_s"])],
+        })
+    recent = efforts[efforts["pr"] & (efforts["day"] > today - timedelta(days=30))]
+    recent = recent.sort_values("date").drop_duplicates("name", keep="last")  # newest PR per distance
+    return {"distances": out, "recent": [{"label": EFFORT_LABELS.get(r.name, r.name), "time_s": int(r.elapsed_time_s), "day": str(r.day)}
+                                         for r in recent.sort_values("date", ascending=False).itertuples()]}
+
+
 def hike_climb_rate(acts: pd.DataFrame, units: Units, today: date) -> dict:
     """Vertical speed on hikes (elevation per moving hour): a good uphill fitness signal."""
     h = acts[(acts["sport_type"] == "Hike") & (acts["elevation_gain_m"] >= 100) & (acts["moving_time_s"] >= 1800)].copy()
@@ -628,6 +694,10 @@ def highlights(data: dict, units: Units) -> list[dict]:
         if 10 <= days <= 60:
             out.append({"kind": "nudge", "text": f"{days} days since you trained {g.lower()}."})
             break
+    for pr in data["runs"].get("records", {}).get("recent", [])[:2]:
+        t = pr["time_s"]
+        clock = f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
+        out.append({"kind": "win", "text": f"New {pr['label']} running PR: {clock} on {pr['day']}."})
     for pr in data["recent_prs"][:3]:
         out.append({"kind": "win", "text": f"New PR on {pr['exercise']}: estimated 1RM {pr['e1rm']:g} {units.weight} (+{pr['gain_pct']:g}%) on {pr['day']}."})
     ytd = data["compare"]["year"]
@@ -704,6 +774,8 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
     data["bests"] = all_time_bests(acts, sets, units, data["consistency"]["longest_streak_weeks"])
     data["monthly_hours"] = monthly_hours(acts, today)
     data["runs"].update(run_extras(acts, units, today, weeks) if data["runs"]["count"] else {})
+    if data["runs"]["count"]:
+        data["runs"]["records"] = run_records(load_efforts(conn), today)
     if data["hikes"]["count"]:
         data["hikes"]["climb_rate"] = hike_climb_rate(acts, units, today)
     data["highlights"] = highlights(data, units)

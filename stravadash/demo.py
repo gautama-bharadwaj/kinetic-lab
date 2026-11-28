@@ -39,6 +39,27 @@ def _description(routine: str, progress: float, rng: random.Random) -> str:
     return "\n".join(lines)
 
 
+EFFORTS = [("400m", 400), ("1/2 mile", 804.67), ("1k", 1000), ("1 mile", 1609.34), ("2 mile", 3218.69),
+           ("5k", 5000), ("10k", 10000), ("15k", 15000), ("10 mile", 16093.4), ("20k", 20000), ("Half-Marathon", 21097.5)]
+
+
+def _run_detail(km: float, pace: float, rng: random.Random) -> dict:
+    """Splits and best efforts shaped like Strava's activity detail."""
+    def splits(unit_m: float) -> list[dict]:
+        out, left, i = [], km * 1000, 1
+        while left > 1:
+            dist = min(unit_m, left)
+            t = dist * pace / 1000 * rng.uniform(0.94, 1.06) * (1.02 - 0.03 * (i * unit_m / 1000) / km)
+            out.append({"split": i, "distance": dist, "moving_time": int(t), "elapsed_time": int(t),
+                        "elevation_difference": rng.uniform(-12, 14)})
+            left -= dist
+            i += 1
+        return out
+    efforts = [{"name": name, "distance": m, "elapsed_time": int(m * pace / 1000 * rng.uniform(0.9 if m < 2000 else 0.95, 0.99)),
+                "moving_time": int(m * pace / 1000 * 0.97)} for name, m in EFFORTS if m <= km * 1000]
+    return {"splits_standard": splits(1609.344), "splits_metric": splits(1000), "best_efforts": efforts}
+
+
 def populate(store: Store, today: date | None = None, seed: int = 7) -> int:
     rng = random.Random(seed)
     today = today or date.today()
@@ -64,15 +85,15 @@ def populate(store: Store, today: date | None = None, seed: int = 7) -> int:
                 aid += 1
                 n += 1
             if d >= today - timedelta(days=330) and rng.random() < 0.18:
-                km = rng.choice([3, 5, 5, 6, 8, 10]) * rng.uniform(0.95, 1.1)
-                pace = (6.4 - 0.9 * progress + rng.uniform(-0.2, 0.2)) * 60  # sec/km
+                km = rng.choice([3, 5, 5, 6, 8, 10, 10, 21.2]) * rng.uniform(0.95, 1.1)
+                pace = (6.4 - 0.9 * progress + rng.uniform(-0.2, 0.2) + (0.4 if km > 15 else 0)) * 60  # sec/km
                 when = datetime.combine(d, datetime.min.time()).replace(hour=7)
-                store.upsert_summary({"id": aid, "name": "Morning Run", "sport_type": "Run",
-                                      "start_date": when.isoformat() + "Z", "start_date_local": when.isoformat() + "Z",
-                                      "distance": km * 1000, "moving_time": int(km * pace), "elapsed_time": int(km * pace) + 60,
-                                      "total_elevation_gain": rng.uniform(10, 80), "average_speed": 1000 / pace,
-                                      "average_heartrate": 162 - 10 * progress + rng.uniform(-5, 5),
-                                      "max_heartrate": 182 - 6 * progress + rng.uniform(-4, 4)})
+                run = {"id": aid, "name": "Morning Run", "sport_type": "Run",
+                       "start_date": when.isoformat() + "Z", "start_date_local": when.isoformat() + "Z",
+                       "distance": km * 1000, "moving_time": int(km * pace), "elapsed_time": int(km * pace) + rng.choice([0, 30, 60, 240]),
+                       "total_elevation_gain": rng.uniform(10, 80), "average_speed": 1000 / pace,
+                       "average_cadence": rng.uniform(78, 88)}
+                store.save_detail({**run, **_run_detail(km, pace, rng)})
                 aid += 1
                 n += 1
             if d.weekday() >= 5 and rng.random() < 0.3:

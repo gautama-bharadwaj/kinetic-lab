@@ -179,3 +179,37 @@ def test_activity_log(tmp_path):
     private = analysis.activity_log(acts, sets, "lb", public=False)
     assert private[0]["name"] == "Mission Peak" and private[0]["id"] == 3
     assert "Mission Peak" not in analysis.activity_log_js(log)
+
+
+def run(store, i, day, meters, secs, efforts=(), splits=()):
+    store.save_detail({"id": i, "name": "Run", "sport_type": "Run", "start_date": f"{day}T07:00:00Z",
+                       "start_date_local": f"{day}T07:00:00Z", "distance": meters, "moving_time": secs,
+                       "elapsed_time": secs + 90, "average_cadence": 82,
+                       "best_efforts": [{"name": n, "distance": d, "elapsed_time": t, "moving_time": t} for n, d, t in efforts],
+                       "splits_metric": [{"split": k + 1, "distance": 1000, "moving_time": t, "elevation_difference": 2}
+                                         for k, t in enumerate(splits)]})
+
+
+def test_run_records_and_detail(tmp_path):
+    store = Store(tmp_path / "db.sqlite")
+    with store.transaction():
+        run(store, 1, "2026-03-01", 5000, 1650, [("1k", 1000, 320), ("5k", 5000, 1650)])
+        run(store, 2, "2026-06-01", 5000, 1700, [("1k", 1000, 330), ("5k", 5000, 1700)])
+        run(store, 3, "2026-11-05", 6000, 1800, [("1k", 1000, 290), ("5k", 5000, 1500)], splits=[310, 300, 290, 295, 305, 300])
+    data = analysis.build(store.conn, today=TODAY, system="metric")
+    rec = {r["label"]: r for r in data["runs"]["records"]["distances"]}
+    assert list(rec) == ["1 km", "5K"]  # standard order
+    five = rec["5K"]
+    assert five["time_s"] == 1500 and five["day"] == "2026-11-05" and five["count"] == 3 and five["prs"] == 1
+    assert five["progression"] == [["2026-03-01", 1650], ["2026-11-05", 1500]]
+    assert [r["label"] for r in data["runs"]["records"]["recent"]] == ["1 km", "5K"]
+    assert any("New 5K running PR: 25:00" in h["text"] for h in data["highlights"])
+
+    efforts, splits = analysis.load_efforts(store.conn), analysis.load_splits(store.conn)
+    log = analysis.activity_log(analysis.load_activities(store.conn), analysis.load_sets(store.conn), "lb", True, efforts, splits)
+    newest, middle = log[0], log[1]
+    assert newest["be"] == [["1 km", 290, 1, "pr"], ["5K", 1500, 1, "pr"]]
+    assert middle["be"] == [["1 km", 330, 3, ""], ["5K", 1700, 3, ""]]
+    assert log[2]["be"][0][3] == "first"
+    assert newest["spl"]["km"][0] == [1000, 310, 2.0] and len(newest["spl"]["km"]) == 6
+    assert newest["cad"] == 164 and newest["el"] == 1890
