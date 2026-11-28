@@ -95,8 +95,8 @@ def test_units_query_param(tmp_path):
 def test_other_sports(demo):
     o = demo["other"]
     labels = {s["label"] for s in o["sports"]}
-    assert {"Cycling", "Tennis"} <= labels
-    assert not labels & {"Running", "Run", "Hike", "Weight training"}
+    assert "Tennis" in labels
+    assert not labels & {"Running", "Run", "Hike", "Weight training", "Cycling", "Indoor cycling"}  # cycling has its own tab
     tennis = next(s for s in o["sports"] if s["label"] == "Tennis")
     assert tennis["dist"] is None and tennis["count"] == sum(y["count"] for y in tennis["yearly"])
 
@@ -137,7 +137,7 @@ def test_years_and_monthly_hours(demo):
     assert years[0]["year"] == TODAY.year and years[0]["partial"] and not years[1]["partial"]
     assert sum(y["gym_sessions"] for y in years) == demo["gym"]["sessions"]
     mh = demo["monthly_hours"]
-    assert len(mh["months"]) == 24 and set(mh["series"]) == {"Gym", "Running", "Hiking", "Other"}
+    assert len(mh["months"]) == 24 and set(mh["series"]) == {"Gym", "Running", "Hiking", "Cycling", "Other"}
 
 
 def test_run_extras_and_climb_rate(tmp_path):
@@ -213,3 +213,39 @@ def test_run_records_and_detail(tmp_path):
     assert log[2]["be"][0][3] == "first"
     assert newest["spl"]["km"][0] == [1000, 310, 2.0] and len(newest["spl"]["km"]) == 6
     assert newest["cad"] == 164 and newest["el"] == 1890
+
+
+def test_goals_and_sport_blocks(tmp_path):
+    from stravadash import sports
+    goals_file = tmp_path / "goals.toml"
+    goals_file.write_text("[yearly]\ngym = 100\nride = 10\n\n[monthly]\ngym = 2\nride = 1\nTennis = 1\n")
+    goals = sports.load_goals(goals_file)
+    assert goals == {"yearly": {"gym": 100, "ride": 10}, "monthly": {"gym": 2, "ride": 1, "Tennis": 1}}
+    store = Store(tmp_path / "db.sqlite")
+    with store.transaction():
+        gym(store, 1, "2026-11-02", "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
+        gym(store, 2, "2026-11-09", "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
+        gym(store, 3, "2026-10-05", "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
+        for i, (day, km, sport) in enumerate([("2026-11-01", 30, "Ride"), ("2026-11-08", 25, "VirtualRide"),
+                                               ("2026-06-01", 40, "Ride"), ("2025-06-01", 12, "EBikeRide")], 10):
+            store.upsert_summary({"id": i, "name": "Ride", "sport_type": sport, "start_date": f"{day}T09:00:00Z",
+                                  "start_date_local": f"{day}T09:00:00Z", "distance": km * 1000, "moving_time": km * 120,
+                                  "total_elevation_gain": km * 10})
+    data = analysis.build(store.conn, today=TODAY, system="metric", goals=goals)
+    g = {x["key"]: x for x in data["goals"]}
+    assert g["gym"]["yearly"]["done"] == 3 and g["gym"]["monthly"]["done"] == 2 and g["gym"]["monthly"]["left"] == 0
+    assert g["gym"]["monthly"]["history"][-2:] == [1, 2] and g["gym"]["monthly"]["streak"] == 1
+    assert g["ride"]["yearly"]["done"] == 3 and g["ride"]["yearly"]["last_year"] == 1
+    assert g["Tennis"]["monthly"]["done"] == 0 and g["Tennis"]["label"] == "Tennis"
+    assert any("To hit this month's goals: 1 more tennis" in h["text"] for h in data["highlights"])
+
+    ride = data["sports"]["ride"]
+    assert ride["count"] == 4 and ride["year"]["n"] == 3 and ride["year"]["dist"] == 95.0
+    assert ride["eddington"] == {"e": 4, "next": 5, "need": 1}
+    assert {t["label"]: t["n"] for t in ride["types"]} == {"Outdoor": 2, "Indoor": 1, "E-bike": 1}
+    longest = next(r for r in ride["records"] if r["key"] == "longest")
+    assert longest["value"] == 40.0 and longest["progression"] == [["2025-06-01", 12.0], ["2026-06-01", 40.0]]
+    assert ride["yoy"]["2026"][-1][1:3] == [3, 95.0]
+    assert sum(ride["patterns"]["weekday"]) == 4
+    assert "Cycling" not in {s["label"] for s in data["other"]["sports"]}
+    assert data["sports"]["gym"]["count"] == 3 and data["sports"]["hike"] == {"count": 0}

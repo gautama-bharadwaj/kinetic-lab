@@ -12,7 +12,7 @@
   --bg: #f4f3f0; --surface: #fcfcfb; --border: #e3e2dd;
   --text: #0b0b0b; --text-2: #52514e; --text-3: #7a7974;
   --grid: #ecebe7;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #f2a600;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #f2a600; --s5: #ee7fac;
   --good: #0ca30c; --good-text: #006300; --warn-text: #8a5a00; --bad-text: #b02a2a;
   --heat0: #ecebe7; --heat1: #b7d3f6; --heat2: #6da7ec; --heat3: #2a78d6; --heat4: #184f95;
 }
@@ -21,7 +21,7 @@
     color-scheme: dark;
     --bg: #111110; --surface: #1a1a19; --border: #2e2e2b;
     --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86; --grid: #2a2a27;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05; --s5: #e24d8b;
     --good-text: #4fcf4f; --warn-text: #f0b542; --bad-text: #ef7b7b;
     --heat0: #262624; --heat1: #104281; --heat2: #1c5cab; --heat3: #3987e5; --heat4: #86b6ef;
   }
@@ -30,7 +30,7 @@
   color-scheme: dark;
   --bg: #111110; --surface: #1a1a19; --border: #2e2e2b;
   --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86; --grid: #2a2a27;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05; --s5: #e24d8b;
   --good-text: #4fcf4f; --warn-text: #f0b542; --bad-text: #ef7b7b;
   --heat0: #262624; --heat1: #104281; --heat2: #1c5cab; --heat3: #3987e5; --heat4: #86b6ef;
 }
@@ -148,6 +148,24 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
   .act-row { grid-template-columns: 10px 52px minmax(0, 1fr); row-gap: 2px; }
   .act-row .st { grid-column: 3; text-align: left; }
 }
+.three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.metricbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+@media (max-width: 520px) { .metricbar { justify-content: flex-start; } .metricbar .seg button { padding: 6px 9px; } }
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.goal { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+.goals.single .goal { max-width: none; }
+.ghead .gl { font-weight: 650; }
+.grow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 13px; }
+.grow .gp { color: var(--text-2); } .grow .gn { font-variant-numeric: tabular-nums; }
+.gbar { position: relative; height: 10px; border-radius: 5px; background: var(--grid); margin: 4px 0; overflow: visible; }
+.gfill { height: 10px; border-radius: 5px; background: var(--s1); }
+.gmark { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--text); border-radius: 1px; }
+.gs { font-size: 12px; color: var(--text-2); }
+.gs .warn { color: var(--warn-text); }
+.gmonths { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 8px 0 4px; }
+.gmonths span { font-size: 11px; text-align: center; border-radius: 4px; padding: 2px 0; background: var(--grid); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.gmonths span.hit { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good-text); font-weight: 650; }
+.gmonths span.cur { outline: 1px dashed var(--text-3); }
 .empty { color: var(--text-3); padding: 24px 0; text-align: center; }
 #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; }
 @media (max-width: 520px) { .bars .row { grid-template-columns: 110px 1fr 40px; } .kpi .value { font-size: 24px; } }
@@ -163,6 +181,7 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
     <button role="tab" data-tab="gym">Gym</button>
     <button role="tab" data-tab="running">Running</button>
     <button role="tab" data-tab="hiking">Hiking</button>
+    <button role="tab" data-tab="cycling">Cycling</button>
     <button role="tab" data-tab="other">Other sports</button>
     <button role="tab" data-tab="activities">Activities</button>
   </nav>
@@ -170,6 +189,7 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 <main>
   <section class="tab active" id="overview">
     <div class="grid kpis" id="kpis"></div>
+    <div class="card" style="margin-top:14px" id="goalsCard"><h2>Goals</h2><p class="note" id="goalsNote"></p><div class="goals" id="goals"></div></div>
     <div class="grid two" style="margin-top:14px">
       <div class="card"><h2>What's happening</h2><p class="note">Wins and nudges from your recent training</p><ul class="hl" id="highlights"></ul></div>
       <div class="card"><h2>Gym sessions per week</h2><p class="note">Last 26 weeks · dashed line is your weekly target</p><div class="chart"><canvas id="weeklyChart"></canvas></div></div>
@@ -184,6 +204,11 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 
   <section class="tab" id="gym">
     <div class="grid kpis" id="gymKpis"></div>
+    <div class="goals single" id="gymGoal" style="margin-top:14px"></div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card"><h2>This year vs past years</h2><p class="note">Gym sessions so far each year · dashed line is the pace for your yearly goal</p><div class="chart"><canvas id="gymYoy"></canvas></div></div>
+      <div class="card"><h2>Gym sessions per month</h2><p class="note">Last 24 months · dashed line is your monthly goal</p><div class="chart"><canvas id="gymMonthly"></canvas></div></div>
+    </div>
     <div class="grid two" style="margin-top:14px">
       <div class="card"><h2>Volume lifted per week</h2><p class="note" id="volNote"></p><div class="chart"><canvas id="volChart"></canvas></div></div>
       <div class="card"><h2>Personal records per month</h2><p class="note">Last 24 months · sessions where an exercise beat its best estimated 1RM</p><div class="chart"><canvas id="prChart"></canvas></div></div>
@@ -206,27 +231,9 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
     <div class="card" style="margin-top:14px"><h2>Personal records, last 30 days</h2><p class="note">Sessions where an exercise beat its previous best estimated 1RM · click one to open that workout</p><div class="scroll"><table id="prTable"></table></div></div>
   </section>
 
-  <section class="tab" id="running">
-    <div class="grid kpis" id="runKpis"></div>
-    <div class="grid two" style="margin-top:14px">
-      <div class="card"><h2>Distance per month</h2><p class="note" id="runDistNote"></p><div class="chart"><canvas id="runMonthly"></canvas></div></div>
-      <div class="card"><h2>Pace per run</h2><p class="note">Lower is faster · runs over 1 mi / 1.6 km</p><div class="chart"><canvas id="runPace"></canvas></div></div>
-    </div>
-    <div class="grid two" style="margin-top:14px">
-      <div class="card"><h2>Distance per week</h2><p class="note" id="runWeekNote"></p><div class="chart"><canvas id="runWeekly"></canvas></div></div>
-      <div class="card"><h2 id="runBestTitle">Personal records</h2><p class="note" id="runBestNote"></p><div class="scroll"><table id="runBest"></table></div></div>
-    </div>
-    <div class="card" style="margin-top:14px" id="prOverTimeCard"><h2 id="prOverTimeTitle"></h2><p class="note" id="prOverTimeNote"></p><div class="chart"><canvas id="prOverTime"></canvas></div></div>
-  </section>
-
-  <section class="tab" id="hiking">
-    <div class="grid kpis" id="hikeKpis"></div>
-    <div class="grid two" style="margin-top:14px">
-      <div class="card"><h2>Elevation climbed per year</h2><p class="note" id="hikeNote"></p><div class="chart"><canvas id="hikeYearly"></canvas></div></div>
-      <div class="card"><h2>Biggest climbs</h2><p class="note">Top 5 hikes by elevation gain</p><div class="scroll"><table id="hikeTop"></table></div></div>
-    </div>
-    <div class="card" style="margin-top:14px"><h2>Climbing speed</h2><p class="note" id="climbNote"></p><div class="chart"><canvas id="climbChart"></canvas></div></div>
-  </section>
+  <section class="tab" id="running"><div class="sport" data-kind="run"></div></section>
+  <section class="tab" id="hiking"><div class="sport" data-kind="hike"></div></section>
+  <section class="tab" id="cycling"><div class="sport" data-kind="ride"></div></section>
   <section class="tab" id="other">
     <div class="grid kpis" id="otherKpis"></div>
     <div class="grid two" style="margin-top:14px">
@@ -261,9 +268,9 @@ const D = STATIC ? (() => {
 const U = D.units;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt = (n, d = 0) => n == null ? "–" : Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 });
-const pace = s => s == null ? "–" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const pace = s => { if (s == null) return "–"; s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const hms = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(Math.round(t % 60)).padStart(2, "0");
+const hms = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(Math.round(t % 60)).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`; };
 const shortDate = s => new Date(s + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function delta(p, invert = false) {
@@ -396,7 +403,7 @@ document.getElementById("bests").innerHTML = (D.bests || []).length
 
 // Hours per month, stacked by activity
 (function () {
-  const mh = D.monthly_hours, cols = { Gym: "--s1", Running: "--s2", Hiking: "--s3", Other: "--s4" };
+  const mh = D.monthly_hours, cols = { Gym: "--s1", Running: "--s2", Hiking: "--s3", Cycling: "--s4", Other: "--s5" };
   charts.hours = new Chart(document.getElementById("hoursChart"), {
     type: "bar",
     data: { labels: mh.months.map(monthLabel), datasets: Object.entries(cols).map(([k, v]) => ({ label: k, data: mh.series[k],
@@ -425,10 +432,10 @@ document.getElementById("bests").innerHTML = (D.bests || []).length
 })();
 
 // ---------- Gym ----------
-function barsList(el, entries, unit) {
+function barsList(el, entries, unit, color = "--s1") {
   const max = Math.max(1, ...entries.map(e => e[1]));
   el.innerHTML = entries.length ? entries.map(([k, v]) =>
-    `<div class="row"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v / max) * 100}%"></div></div><span class="num" style="text-align:right">${fmt(v)}${unit}</span></div>`).join("")
+    `<div class="row"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v / max) * 100}%;background:var(${color})"></div></div><span class="num" style="text-align:right">${fmt(v)}${unit}</span></div>`).join("")
     : `<div class="empty">No gym sets parsed yet.</div>`;
 }
 (function () {
@@ -537,115 +544,262 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
   barsList(document.getElementById("weekdays"), g.weekdays.labels.map((l, i) => [l, g.weekdays.sessions[i]]), "");
 })();
 
-// ---------- Running ----------
-(function () {
-  const r = D.runs;
-  if (!r.count) { document.getElementById("running").innerHTML = `<div class="card empty">No runs synced yet.</div>`; return; }
-  document.getElementById("runKpis").innerHTML = [
-    kpi("Runs", fmt(r.count), ""), kpi("Total distance", fmt(r.total_dist, 1), U.distance),
-    kpi("Longest run", fmt(r.longest.dist, 1), U.distance, `<span class="delta flat">${shortDate(r.longest.day)}</span>`),
-    (() => { const f = ((r.records || {}).distances || []).find(x => x.key === "5k");
-      return f ? kpi("5K personal record", hms(f.time_s), "", `<span class="delta flat">${shortDate(f.day)} · ${f.prs} PRs so far</span>`) : kpi(`Fastest 5k+ pace`, pace(r.fastest_5k_plus?.pace_s), "/" + U.distance, r.fastest_5k_plus ? `<span class="delta flat">${fmt(r.fastest_5k_plus.dist, 1)} ${U.distance} on ${shortDate(r.fastest_5k_plus.day)}</span>` : ""); })(),
-  ].join("");
-  const months = r.monthly.slice(-18);
-  document.getElementById("runDistNote").textContent = `Last ${months.length} months with runs, ${U.distance}`;
-  charts.runMonthly = new Chart(document.getElementById("runMonthly"), {
-    type: "bar", data: { labels: months.map(m => m.month), datasets: [{ data: months.map(m => m.dist), backgroundColor: css("--s1"), ...bar }] },
-    options: { scales: axes(U.distance), plugins: { tooltip: { callbacks: { label: i => `${i.formattedValue} ${U.distance} · ${months[i.dataIndex].runs} runs · avg ${pace(months[i.dataIndex].pace_s)}/${U.distance}` } } } },
-  });
-  const pts = r.runs;
-  charts.runPace = new Chart(document.getElementById("runPace"), {
-    type: "scatter",
-    data: { datasets: [{ data: pts.map(p => ({ x: new Date(p.day + "T00:00").getTime(), y: p.pace_s })),
-      backgroundColor: css("--s1"), borderColor: css("--surface"), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 }] },
-    options: { scales: {
-      x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
-      y: { reverse: true, title: { display: true, text: "min/" + U.distance }, ticks: { callback: v => pace(v) } } },
-      plugins: { tooltip: { callbacks: { label: i => { const p = pts[i.dataIndex]; return `${shortDate(p.day)} · ${fmt(p.dist, 2)} ${U.distance} at ${pace(p.pace_s)}/${U.distance}`; } } } } },
-  });
+// ---------- Goals and the shared sport layout (Running, Hiking, Cycling) ----------
+const GOALS = Object.fromEntries((D.goals || []).map(g => [g.key, g]));
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 
-  const wk = r.weekly;
-  if (wk) {
-    const active = wk.dist.slice(0, -1).filter(v => v > 0);
-    document.getElementById("runWeekNote").textContent = `Last 26 weeks, ${U.distance}` + (active.length ? ` · ${fmt(active.reduce((a, b) => a + b, 0) / active.length, 1)} ${U.distance} in an average running week` : "");
-    charts.runWeekly = new Chart(document.getElementById("runWeekly"), {
-      type: "bar", data: { labels: wk.weeks.map(shortDate), datasets: [{ data: wk.dist, backgroundColor: css("--s2"), ...bar }] },
-      options: { scales: axes(U.distance), plugins: { tooltip: { callbacks: { title: i => "Week of " + i[0].label, label: i => `${fmt(i.raw, 1)} ${U.distance}` } } } },
-    });
+function goalHtml(g) {
+  const bar = (done, target, expected) => `<div class="gbar" role="img" aria-label="${done} of ${target}">
+    <div class="gfill" style="width:${Math.min(100, done / target * 100)}%"></div>
+    ${expected != null && expected < target && done < target ? `<div class="gmark" style="left:${expected / target * 100}%" title="Where you'd be on an even pace: ${fmt(expected, 1)}"></div>` : ""}</div>`;
+  let html = `<div class="goal"><div class="ghead"><span class="gl">${esc(g.label)}</span></div>`;
+  const y = g.yearly, m = g.monthly;
+  if (y) {
+    const ahead = y.ahead, done = y.done >= y.target;
+    const status = done ? `<span class="up">✓ Goal reached${y.done > y.target ? `, ${y.done - y.target} over` : ""}</span>`
+      : ahead >= 0 ? `<span class="up">✓ ${fmt(ahead)} ahead of pace</span> · on track for ${y.projected}`
+      : `<span class="warn">! ${fmt(-ahead)} behind pace</span> · ${y.left} to go in ${fmt(y.weeks_left, 0)} weeks (${fmt(y.left / Math.max(1, y.weeks_left), 1)}/week)`;
+    html += `<div class="grow"><span class="gp">This year</span><span class="gn"><strong>${y.done}</strong> / ${y.target}</span></div>${bar(y.done, y.target, y.expected)}<div class="gs">${status} · last year ${y.last_year}</div>`;
   }
-  const rec = (r.records || {}).distances || [];
-  const bestEl = document.getElementById("runBest");
-  if (rec.length) {
-    document.getElementById("runBestNote").textContent = "Fastest time at each distance from Strava's best efforts, which count any stretch inside a run · click a row to see it over time";
-    let sel = (rec.find(x => x.key === "5k") || rec[Math.min(rec.length - 1, 3)]).key;
-    const paceOf = x => x.time_s / (x.distance_m / (U.distance === "mi" ? 1609.344 : 1000));
-    const renderTable = () => bestEl.innerHTML = `<thead><tr><th>Distance</th><th class="num">Best</th><th class="num">Pace /${U.distance}</th><th>When</th><th class="num">Faster than first</th><th class="num">Efforts</th></tr></thead><tbody>` +
-      rec.map(x => `<tr class="click ${x.key === sel ? "sel" : ""}" data-k="${esc(x.key)}"><td>${x.label}</td><td class="num"><strong>${hms(x.time_s)}</strong></td><td class="num">${pace(paceOf(x))}</td><td>${longDate(x.day)}</td>
-        <td class="num">${x.count > 1 && x.first_time_s > x.time_s ? delta((x.first_time_s - x.time_s) / x.first_time_s * 100) : "–"}</td><td class="num">${x.count}</td></tr>`).join("") + "</tbody>";
-    const showPr = key => {
-      sel = key; renderTable();
-      const x = rec.find(d => d.key === key);
-      document.getElementById("prOverTimeTitle").textContent = `${x.label} over time`;
-      document.getElementById("prOverTimeNote").textContent = `Every ${x.label} effort (${x.count}) · the line is your record as it improved (${x.prs} PR${x.prs === 1 ? "" : "s"}) · higher is faster`;
-      const ts = d => new Date(d + "T00:00").getTime();
-      const step = x.progression.map(([d, t]) => ({ x: ts(d), y: t }));
-      step.push({ x: ts(D.today), y: x.time_s });
-      charts.prOverTime?.destroy();
-      charts.prOverTime = new Chart(document.getElementById("prOverTime"), {
-        data: { datasets: [
-          { type: "scatter", label: "Efforts", data: x.points.map(([d, t]) => ({ x: ts(d), y: t })), backgroundColor: css("--s2"), borderColor: css("--surface"), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 },
-          { type: "line", label: "Record", data: step, stepped: "before", borderColor: css("--text-2"), borderWidth: 2, pointRadius: 0, pointHitRadius: 0 },
-        ] },
-        options: { scales: {
-          x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
-          y: { reverse: true, title: { display: true, text: "time" }, ticks: { callback: v => hms(v) } } },
-          plugins: { legend: legendOn, tooltip: { filter: i => i.datasetIndex === 0, callbacks: { label: i => `${longDate(x.points[i.dataIndex][0])} · ${hms(i.raw.y)}` } } } },
+  if (m) {
+    const status = m.done >= m.target ? `<span class="up">✓ Done this month</span>`
+      : `${m.left} to go · ${plural(m.days_left, "day")} left`;
+    html += `<div class="grow"><span class="gp">This month</span><span class="gn"><strong>${m.done}</strong> / ${m.target}</span></div>${bar(m.done, m.target, m.expected)}<div class="gs">${status}</div>`;
+    html += `<div class="gmonths" aria-label="Last 12 months against the monthly goal">${m.history.map((n, i) => {
+      const hit = n >= m.target, cur = i === m.history.length - 1;
+      return `<span class="${hit ? "hit" : ""} ${cur ? "cur" : ""}" title="${longDate(m.months[i])}: ${n} of ${m.target}${hit ? " ✓" : ""}">${n}</span>`; }).join("")}</div>
+      <div class="gs">Hit ${m.hit_12} of the last 11 months${m.streak > 1 ? ` · ${m.streak}-month streak` : ""}</div>`;
+  }
+  return html + `</div>`;
+}
+(function () {
+  const card = document.getElementById("goalsCard");
+  if (!D.goals || !D.goals.length) { card.style.display = "none"; return; }
+  document.getElementById("goalsNote").textContent = "Counted in activities · the tick on each bar is where an even pace would put you today";
+  document.getElementById("goals").innerHTML = D.goals.map(goalHtml).join("");
+})();
+
+function yoyChart(canvas, yoy, idx, unit, decimals, goalTarget) {
+  const years = Object.keys(yoy).sort().reverse();
+  const cur = String(new Date(D.today + "T00:00").getFullYear());
+  const muted = [css("--text-2"), css("--text-3"), css("--text-3")];
+  const ds = years.map((y, i) => {
+    const pts = yoy[y].map(p => ({ x: p[0], y: p[idx] }));
+    if (pts.length) pts.unshift({ x: 1, y: 0 });
+    const color = y === cur ? css("--s1") : i <= 1 ? css("--s2") : muted[Math.min(i - 2, 2)];
+    return { type: "line", label: y, data: pts, stepped: "before", borderColor: color, backgroundColor: color,
+      borderWidth: y === cur ? 2.5 : 1.5, borderDash: i >= 2 ? [4, 3] : [], pointRadius: 0, pointHitRadius: 6 };
+  });
+  if (goalTarget) ds.push({ type: "line", label: "Goal pace", data: [{ x: 1, y: 0 }, { x: 365, y: goalTarget }], borderColor: css("--text-3"),
+    borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 });
+  const doyDate = d => { const t = new Date(2001, 0, 1); t.setDate(d); return t; };
+  return new Chart(canvas, { data: { datasets: ds },
+    options: { interaction: { mode: "nearest", intersect: false, axis: "x" }, scales: {
+      x: { type: "linear", min: 1, max: 366, grid: { display: false }, afterBuildTicks: ax => { ax.ticks = MONTH_START.map(value => ({ value })); },
+        ticks: { autoSkip: true, maxRotation: 0, callback: v => MONTHS[MONTH_START.indexOf(v)] ?? "" } },
+      y: { beginAtZero: true, title: { display: !!unit, text: unit } } },
+      plugins: { legend: legendOn, tooltip: { filter: i => i.dataset.label !== "Goal pace",
+        callbacks: { title: i => doyDate(i[0].raw.x).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+          label: i => `${i.dataset.label}: ${fmt(i.raw.y, decimals)}${unit ? " " + unit : ""}` } } } } });
+}
+
+(function () {
+  // Gym: goal + year vs year + monthly sessions
+  const G = D.sports && D.sports.gym, goal = GOALS.gym;
+  const gEl = document.getElementById("gymGoal");
+  gEl.innerHTML = goal ? goalHtml(goal) : "";
+  if (!G || !G.count) { document.getElementById("gymYoy").closest(".grid").style.display = "none"; return; }
+  charts.gymYoy = yoyChart(document.getElementById("gymYoy"), G.yoy, 1, "sessions", 0, goal?.yearly?.target);
+  const mo = G.monthly;
+  charts.gymMonthly = new Chart(document.getElementById("gymMonthly"), {
+    data: { labels: mo.labels.map(monthLabel), datasets: [
+      { type: "bar", data: mo.n, backgroundColor: css("--s1"), ...bar },
+      ...(goal?.monthly ? [{ type: "line", data: mo.n.map(() => goal.monthly.target), borderColor: css("--text-3"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 }] : []) ] },
+    options: { scales: axes("sessions"), plugins: { tooltip: { filter: i => i.datasetIndex === 0, callbacks: { label: i => `${i.raw} sessions` } } } },
+  });
+})();
+
+const SPORT = {
+  run: { name: "Running", noun: "run", color: "--s2", metrics: ["n", "dist", "elev", "hours"], def: "dist", tab: "Running" },
+  hike: { name: "Hiking", noun: "hike", color: "--s3", metrics: ["n", "dist", "elev", "hours"], def: "elev", tab: "Hiking" },
+  ride: { name: "Cycling", noun: "ride", color: "--s4", metrics: ["n", "dist", "elev", "hours"], def: "dist", tab: "Cycling" },
+};
+function fmtRec(r, v) {
+  if (v == null) return "–";
+  if (r.fmt === "time") return v >= 3600 && r.key === "longest_time" ? dur(v) : hms(v);
+  const d = { dist: 1, speed: 1 }[r.fmt] ?? 0;
+  return `${fmt(v, d)}${r.unit ? ` <small>${esc(r.unit)}</small>` : ""}`;
+}
+const dur = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`; };
+
+function renderSport(root) {
+  const kind = root.dataset.kind, cfg = SPORT[kind], S = D.sports && D.sports[kind];
+  if (!S || !S.count) { root.innerHTML = `<div class="card empty">No ${cfg.name.toLowerCase()} activities synced yet.</div>`; return; }
+  const goal = GOALS[kind];
+  const MET = { n: ["Activities", plural(0, cfg.noun).replace(/^0 /, ""), 0], dist: ["Distance", U.distance, 1], elev: ["Climb", U.elevation, 0], hours: ["Time", "h", 1] };
+  const IDX = { n: 1, dist: 2, elev: 3, hours: 4 };
+  let metric = cfg.def;
+  try { metric = localStorage.getItem("metric-" + kind) || cfg.def; } catch (e) {}
+  if (!MET[metric]) metric = cfg.def;
+  const id = x => `${kind}-${x}`;
+  root.innerHTML = `
+    <div class="grid kpis" id="${id("tiles")}"></div>
+    ${goal ? `<div class="goals single" style="margin-top:14px">${goalHtml(goal)}</div>` : ""}
+    <div class="metricbar"><span class="sub">Charts show</span><div class="seg" role="group" aria-label="Chart metric">${cfg.metrics.map(k => `<button data-m="${k}" aria-pressed="${k === metric}">${MET[k][0]}</button>`).join("")}</div></div>
+    <div class="grid two">
+      <div class="card"><h2>This year vs past years</h2><p class="note" id="${id("yoyNote")}"></p><div class="chart"><canvas id="${id("yoy")}"></canvas></div></div>
+      <div class="card"><h2>${esc(S.trend?.label?.replace(/ \(.*/, "") || "Trend")} per ${cfg.noun}</h2><p class="note" id="${id("trendNote")}"></p><div class="chart"><canvas id="${id("trend")}"></canvas></div></div>
+    </div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card"><h2>Per week</h2><p class="note" id="${id("weekNote")}"></p><div class="chart"><canvas id="${id("weekly")}"></canvas></div></div>
+      <div class="card"><h2>Per month</h2><p class="note" id="${id("monthNote")}"></p><div class="chart"><canvas id="${id("monthly")}"></canvas></div></div>
+    </div>
+    <div class="grid wide-left" style="margin-top:14px">
+      <div class="card"><h2>Records</h2><p class="note" id="${id("recNote")}"></p><div class="scroll"><table id="${id("rec")}"></table></div></div>
+      <div class="card"><h2 id="${id("recTitle")}"></h2><p class="note" id="${id("recChartNote")}"></p><div class="chart"><canvas id="${id("recChart")}"></canvas></div></div>
+    </div>
+    <div class="grid three" style="margin-top:14px">
+      <div class="card"><h2>How far you go</h2><p class="note">${cfg.name} activities by distance, ${U.distance}</p><div class="bars" id="${id("buckets")}"></div></div>
+      <div class="card"><h2>Which days</h2><p class="note">All time, by weekday</p><div class="bars" id="${id("weekday")}"></div></div>
+      <div class="card"><h2>Which months</h2><p class="note">All time, by month of the year</p><div class="bars" id="${id("season")}"></div></div>
+    </div>
+    <div id="${id("extra")}"></div>`;
+
+  // 1. Tiles
+  const headDist = kind === "hike" ? ["elev", U.elevation, 0] : ["dist", U.distance, 1];
+  const tiles = [
+    kpi("This week", S.week.n, S.week.n === 1 ? cfg.noun : cfg.noun + "s", `<span class="delta flat">${fmt(S.week[headDist[0]], headDist[2])} ${headDist[1]} · ${fmt(S.week.hours, 1)} h</span>`),
+    kpi("This year", S.year.n, S.year.n === 1 ? cfg.noun : cfg.noun + "s", S.prev_year.n ? `${delta(S.year_change.n)} <span class="delta flat">vs ${S.prev_year.n} by now last year · ${fmt(S.year[headDist[0]], headDist[2])} ${headDist[1]}</span>`
+      : `<span class="delta flat">none by now last year · ${fmt(S.year[headDist[0]], headDist[2])} ${headDist[1]}</span>`),
+    kpi("All time", fmt(S.all[headDist[0]], headDist[2]), headDist[1], `<span class="delta flat">${plural(S.all.n, cfg.noun)} since ${new Date(S.first_day + "T00:00").getFullYear()}</span>`),
+    kpi("Weekly streak", S.streak, S.streak === 1 ? "week" : "weeks", `<span class="delta flat">best ${S.longest_streak} · last ${cfg.noun} ${S.days_since === 0 ? "today" : S.days_since === 1 ? "yesterday" : S.days_since + " days ago"}</span>`),
+  ];
+  if (kind === "run") {
+    const f = ((D.runs.records || {}).distances || []).find(x => x.key === "5k");
+    if (f) tiles.push(kpi("5K record", hms(f.time_s), "", `<span class="delta flat">${shortDate(f.day)} · improved ${f.prs} times</span>`));
+  }
+  if (kind === "hike") {
+    tiles.push(kpi("Everests climbed", fmt(S.everests, 1), "", `<span class="delta flat">${fmt(S.everests_year, 2)} this year · 8,849 m each</span>`));
+  }
+  if (kind === "ride") {
+    const E = S.eddington;
+    tiles.push(kpi("Eddington number", E.e, "", `<span class="delta flat">${E.e} days of ${E.e}+ ${U.distance} · ${E.need} more ${E.next}+ ${U.distance} ride${E.need === 1 ? "" : "s"} for ${E.next}</span>`));
+    if (S.power) tiles.push(kpi("Average power", S.power.avg_watts, "W", `<span class="delta flat">${S.power.rides} rides with power · best ${S.power.best_watts} W</span>`));
+  }
+  document.getElementById(id("tiles")).innerHTML = tiles.join("");
+
+  // 2-4. Metric-driven charts
+  function drawVolume() {
+    const [mLabel, mUnit, dec] = MET[metric], unitTxt = metric === "n" ? cfg.noun + "s" : mUnit;
+    charts[id("yoy")]?.destroy();
+    charts[id("yoy")] = yoyChart(document.getElementById(id("yoy")), S.yoy, IDX[metric], unitTxt, dec, metric === "n" ? goal?.yearly?.target : null);
+    document.getElementById(id("yoyNote")).textContent = `${mLabel} so far each year (${unitTxt})` + (metric === "n" && goal?.yearly ? " · dashed line is the pace for your yearly goal" : "");
+    const mk = (cid, labels, values, title, goalLine) => {
+      charts[cid]?.destroy();
+      charts[cid] = new Chart(document.getElementById(cid), {
+        data: { labels, datasets: [{ type: "bar", data: values, backgroundColor: css(cfg.color), ...bar },
+          ...(goalLine ? [{ type: "line", data: values.map(() => goalLine), borderColor: css("--text-3"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 }] : [])] },
+        options: { scales: axes(unitTxt), plugins: { tooltip: { filter: i => i.datasetIndex === 0, callbacks: { title, label: i => `${fmt(i.raw, dec)} ${unitTxt}` } } } },
       });
     };
-    bestEl.onclick = e => { const tr = e.target.closest("tr[data-k]"); if (tr) showPr(tr.dataset.k); };
-    showPr(sel);
-  } else {
-    document.getElementById("prOverTimeCard").style.display = "none";
-    document.getElementById("runBestTitle").textContent = "Fastest runs by distance";
-    document.getElementById("runBestNote").textContent = "Best average pace over a whole run at least this long · real personal records appear here once run details are synced";
-    bestEl.innerHTML = (r.best_paces || []).length
-      ? `<thead><tr><th>Distance</th><th class="num">Pace /${U.distance}</th><th class="num">Equivalent time</th><th>Run</th><th class="num">Runs this long</th></tr></thead><tbody>` +
-        r.best_paces.map(b => `<tr><td>${b.label}</td><td class="num">${pace(b.pace_s)}</td><td class="num">${hms(b.time_s)}</td><td>${fmt(b.dist, 1)} ${U.distance}, ${longDate(b.day)}</td><td class="num">${b.count}</td></tr>`).join("") + "</tbody>"
-      : `<tbody><tr><td class="empty">No runs long enough yet.</td></tr></tbody>`;
+    const wk = S.weekly, mo = S.monthly;
+    const active = wk[metric].slice(0, -1).filter(v => v > 0);
+    document.getElementById(id("weekNote")).textContent = `${mLabel}, last 26 weeks` + (active.length ? ` · ${fmt(active.reduce((a, b) => a + b, 0) / active.length, dec)} ${unitTxt} in an average active week` : "");
+    mk(id("weekly"), wk.labels.map(shortDate), wk[metric], i => "Week of " + i[0].label);
+    document.getElementById(id("monthNote")).textContent = `${mLabel}, last 24 months` + (metric === "n" && goal?.monthly ? " · dashed line is your monthly goal" : "");
+    mk(id("monthly"), mo.labels.map(monthLabel), mo[metric], i => i[0].label, metric === "n" ? goal?.monthly?.target : null);
   }
-})();
+  root.querySelector(".metricbar .seg").onclick = e => {
+    const b = e.target.closest("button[data-m]"); if (!b) return;
+    metric = b.dataset.m; try { localStorage.setItem("metric-" + kind, metric); } catch (err) {}
+    root.querySelectorAll(".metricbar button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    drawVolume();
+  };
+  drawVolume();
 
-// ---------- Hiking ----------
-(function () {
-  const h = D.hikes;
-  if (!h.count) { document.getElementById("hiking").innerHTML = `<div class="card empty">No hikes synced yet.</div>`; return; }
-  const best = [...h.yearly].sort((a, b) => b.elev - a.elev)[0];
-  document.getElementById("hikeKpis").innerHTML = [
-    kpi("Hikes", fmt(h.count), ""), kpi("Total distance", fmt(h.total_dist), U.distance),
-    kpi("Total climbed", fmt(h.total_elev), U.elevation), kpi("Biggest year", best.year, "", `<span class="delta flat">${fmt(best.elev)} ${U.elevation}</span>`),
-  ].join("");
-  document.getElementById("hikeNote").textContent = `${U.elevation} of elevation gain`;
-  charts.hikeYearly = new Chart(document.getElementById("hikeYearly"), {
-    type: "bar", data: { labels: h.yearly.map(x => x.year), datasets: [{ data: h.yearly.map(x => x.elev), backgroundColor: css("--s1"), ...bar }] },
-    options: { scales: axes(U.elevation), plugins: { tooltip: { callbacks: { label: i => { const x = h.yearly[i.dataIndex]; return `${fmt(x.elev)} ${U.elevation} · ${x.hikes} hikes · ${fmt(x.dist, 1)} ${U.distance} · ${fmt(x.hours, 1)} h`; } } } } },
-  });
-  document.getElementById("hikeTop").innerHTML = `<thead><tr><th>Date</th><th>Hike</th><th class="num">${U.distance}</th><th class="num">${U.elevation}</th></tr></thead><tbody>` +
-    h.biggest.map(x => `<tr><td>${new Date(x.day + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</td><td>${esc(x.name)}</td><td class="num">${fmt(x.dist, 1)}</td><td class="num">${fmt(x.elev)}</td></tr>`).join("") + "</tbody>";
+  // Trend: every activity plus a rolling median
+  const T = S.trend, ts = d => new Date(d + "T00:00").getTime();
+  if (T && T.points.length) {
+    const isPace = T.metric === "pace", f = v => isPace ? pace(v) : fmt(v, T.metric === "speed" ? 1 : 0);
+    const unit = T.label.match(/\((.*)\)/)?.[1] || "";
+    const win = Math.max(3, Math.min(10, Math.round(T.points.length / 6)));
+    const roll = T.points.map((p, i) => { const w = T.points.slice(Math.max(0, i - win + 1), i + 1).map(x => x[1]).sort((a, b) => a - b);
+      return { x: ts(p[0]), y: w[Math.floor(w.length / 2)] }; });
+    const recent = T.points.filter(p => ts(p[0]) > ts(D.today) - 90 * 864e5).map(p => p[1]).sort((a, b) => a - b);
+    const early = T.points.slice(0, Math.max(3, Math.min(10, Math.floor(T.points.length / 4)))).map(p => p[1]).sort((a, b) => a - b);
+    const med = a => a.length ? a[Math.floor(a.length / 2)] : null;
+    const r = med(recent), e0 = med(early);
+    let note = `${T.label} · line is the median of your last ${win}`;
+    if (r != null && e0 != null && recent.length >= 2) {
+      const ch = (r - e0) / e0 * 100, good = T.better === "low" ? ch < 0 : ch > 0;
+      note += ` · last 90 days ${f(r)} vs ${f(e0)} at the start (${good ? "better" : "not better yet"})`;
+    }
+    document.getElementById(id("trendNote")).textContent = note;
+    charts[id("trend")] = new Chart(document.getElementById(id("trend")), {
+      data: { datasets: [
+        { type: "scatter", label: cfg.name, data: T.points.map(p => ({ x: ts(p[0]), y: p[1] })), backgroundColor: css(cfg.color), borderColor: css("--surface"), borderWidth: 2, pointRadius: 4, pointHoverRadius: 6 },
+        { type: "line", label: "Trend", data: roll, borderColor: css("--text-2"), borderWidth: 2, pointRadius: 0, pointHitRadius: 0, cubicInterpolationMode: "monotone" }] },
+      options: { scales: {
+        x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
+        y: { reverse: T.better === "low", title: { display: true, text: unit }, ticks: { callback: v => f(v) } } },
+        plugins: { legend: legendOn, tooltip: { filter: i => i.datasetIndex === 0, callbacks: { label: i => `${longDate(T.points[i.dataIndex][0])} · ${f(i.raw.y)} ${unit}` } } } },
+    });
+  } else document.getElementById(id("trend")).closest(".card").style.display = "none";
 
-  const cr = h.climb_rate;
-  if (!cr || !cr.count) { document.getElementById("climbChart").closest(".card").style.display = "none"; return; }
-  document.getElementById("climbNote").textContent = `${U.elevation} climbed per moving hour, hikes with ${U.elevation === "ft" ? "330 ft" : "100 m"}+ of climbing · higher is fitter` +
-    (cr.recent_median ? ` · past year median ${fmt(cr.recent_median)} ${U.elevation}/h` : "") + (cr.before_median ? `, before that ${fmt(cr.before_median)}` : "");
-  charts.climb = new Chart(document.getElementById("climbChart"), {
-    type: "scatter",
-    data: { datasets: [{ data: cr.points.map(p => ({ x: new Date(p.day + "T00:00").getTime(), y: p.rate })),
-      backgroundColor: css("--s3"), borderColor: css("--surface"), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 }] },
-    options: { scales: {
-      x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
-      y: { beginAtZero: true, title: { display: true, text: U.elevation + "/hour" } } },
-      plugins: { tooltip: { callbacks: { label: i => { const p = cr.points[i.dataIndex]; return `${longDate(p.day)} · ${fmt(p.rate)} ${U.elevation}/h · ${fmt(p.elev)} ${U.elevation} over ${fmt(p.dist, 1)} ${U.distance}`; } } } } },
-  });
-})();
+  // Records: for runs, Strava best efforts first, then distance/time records
+  let recs = [];
+  if (kind === "run") recs = ((D.runs.records || {}).distances || []).map(x => ({ key: "be-" + x.key, label: x.label, fmt: "time", unit: "", better: "low", value: x.time_s,
+    day: x.day, count: x.count, first: x.first_time_s, prs: x.prs, points: x.points, progression: x.progression,
+    sub: `${pace(x.time_s / (x.distance_m / (U.distance === "mi" ? 1609.344 : 1000)))}/${U.distance}` }));
+  recs = recs.concat(S.records || []);
+  const recEl = document.getElementById(id("rec"));
+  if (!recs.length) { recEl.closest(".grid").style.display = "none"; }
+  else {
+    document.getElementById(id("recNote")).textContent = (kind === "run" && recs[0].key.startsWith("be-") ? "Fastest times come from Strava's best efforts (any stretch inside a run) · " : "") + "click a record to see how it improved";
+    let sel = (recs.find(r => r.key === "be-5k") || recs[0]).key;
+    const improvement = r => { if (!r.first || r.count < 2) return null; const p = r.better === "low" ? (r.first - r.value) / r.first * 100 : (r.value - r.first) / r.first * 100; return p > 0 ? p : null; };
+    const render = () => recEl.innerHTML = `<thead><tr><th>Record</th><th class="num">Best</th><th>When</th><th class="num">vs first</th><th class="num">Times beaten</th></tr></thead><tbody>` +
+      recs.map(r => { const imp = improvement(r);
+        return `<tr class="click ${r.key === sel ? "sel" : ""}" data-k="${esc(r.key)}"><td>${esc(r.label)}${r.sub ? `<div class="note" style="margin:0">${r.sub}</div>` : ""}</td><td class="num"><strong>${fmtRec(r, r.value)}</strong></td><td>${longDate(r.day)}</td><td class="num">${imp ? delta(imp) : "–"}</td><td class="num">${Math.max(0, r.prs)}</td></tr>`; }).join("") + "</tbody>";
+    const show = key => {
+      sel = key; render();
+      const r = recs.find(x => x.key === key), plain = v => fmtRec(r, v).replace(/<[^>]+>/g, "");
+      document.getElementById(id("recTitle")).textContent = `${r.label} over time`;
+      document.getElementById(id("recChartNote")).textContent = `Every ${cfg.noun} (${r.count}) · the line is the record as it improved · ${r.better === "low" ? "higher on the chart is faster" : "higher is better"}`;
+      const step = r.progression.map(([d, v]) => ({ x: ts(d), y: v })); step.push({ x: ts(D.today), y: r.value });
+      charts[id("recChart")]?.destroy();
+      charts[id("recChart")] = new Chart(document.getElementById(id("recChart")), {
+        data: { datasets: [
+          { type: "scatter", label: cfg.name, data: r.points.map(([d, v]) => ({ x: ts(d), y: v })), backgroundColor: css(cfg.color), borderColor: css("--surface"), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 },
+          { type: "line", label: "Record", data: step, stepped: "before", borderColor: css("--text-2"), borderWidth: 2, pointRadius: 0, pointHitRadius: 0 }] },
+        options: { scales: {
+          x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
+          y: { reverse: r.better === "low", beginAtZero: r.better !== "low", ticks: { callback: v => plain(v) } } },
+          plugins: { legend: legendOn, tooltip: { filter: i => i.datasetIndex === 0, callbacks: { label: i => `${longDate(r.points[i.dataIndex][0])} · ${plain(i.raw.y)}` } } } },
+      });
+    };
+    recEl.onclick = e => { const tr = e.target.closest("tr[data-k]"); if (tr) show(tr.dataset.k); };
+    show(sel);
+  }
+
+  // Patterns
+  const P = S.patterns;
+  if (P.dist_buckets) barsList(document.getElementById(id("buckets")), P.dist_buckets.labels.map((l, i) => [l + " " + U.distance, P.dist_buckets.counts[i]]), "", cfg.color);
+  else document.getElementById(id("buckets")).closest(".card").style.display = "none";
+  barsList(document.getElementById(id("weekday")), WEEKDAYS.map((d, i) => [d, P.weekday[i]]), "", cfg.color);
+  barsList(document.getElementById(id("season")), MONTHS.map((d, i) => [d, P.month[i]]), "", cfg.color);
+
+  // Extras
+  if (kind === "ride" && S.types && S.types.length) {
+    document.getElementById(id("extra")).innerHTML = `<div class="card" style="margin-top:14px"><h2>Ride types</h2><p class="note">Outdoor, indoor (virtual) and e-bike rides</p><div class="scroll"><table>
+      <thead><tr><th>Type</th><th class="num">Rides</th><th class="num">${U.distance}</th><th class="num">Hours</th></tr></thead><tbody>${S.types.map(t => `<tr><td>${t.label}</td><td class="num">${t.n}</td><td class="num">${fmt(t.dist, 1)}</td><td class="num">${fmt(t.hours, 1)}</td></tr>`).join("")}</tbody></table></div>
+      ${S.power ? `<p class="note" style="margin:10px 0 0">${S.power.rides} rides recorded power: average ${S.power.avg_watts} W, best ${S.power.best_watts} W${S.power.kj ? `, ${fmt(S.power.kj)} kJ in total` : ""}.</p>` : ""}</div>`;
+  }
+}
+document.querySelectorAll(".sport").forEach(renderSport);
 
 // ---------- Other activities ----------
 (function () {
@@ -683,8 +837,8 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
 
 // ---------- Activities ----------
 const Acts = (function () {
-  const CAT_COLOR = { Gym: "--s1", Running: "--s2", Hiking: "--s3", Other: "--s4" };
-  const CATS = ["All", "Gym", "Running", "Hiking", "Other"];
+  const CAT_COLOR = { Gym: "--s1", Running: "--s2", Hiking: "--s3", Cycling: "--s4", Other: "--s5" };
+  const CATS = ["All", "Gym", "Running", "Hiking", "Cycling", "Other"];
   const PAGE = 120;
   const toDist = m => m / (U.distance === "mi" ? 1609.344 : 1000);
   const toElev = m => m * (U.elevation === "ft" ? 3.28084 : 1);
@@ -693,7 +847,7 @@ const Acts = (function () {
   const searchEl = document.getElementById("actSearch"), yearEl = document.getElementById("actYear"), chipsEl = document.getElementById("actChips");
   const narrow = matchMedia("(max-width: 900px)");
   let all = null, shown = [], cat = "All", limit = PAGE, cur = null, loading = null, pending = null;
-  let runPaceByYear = {}, hikeRateByYear = {};
+  let runPaceByYear = {}, hikeRateByYear = {}, rideSpeedByYear = {};
 
   function load() {
     if (all) return Promise.resolve();
@@ -715,6 +869,7 @@ const Acts = (function () {
     });
     const by = (f, key) => { const o = {}; all.filter(f).forEach(a => (o[a.day.slice(0, 4)] ||= []).push(key(a))); return Object.fromEntries(Object.entries(o).map(([y, v]) => [y, median(v)])); };
     runPaceByYear = by(a => a.cat === "Running" && a.m >= 1609 && a.s > 0, a => a.s / toDist(a.m));
+    rideSpeedByYear = by(a => a.cat === "Cycling" && a.m > 1000 && a.s > 0, a => toDist(a.m) / (a.s / 3600));
     hikeRateByYear = by(a => a.cat === "Hiking" && a.e >= 100 && a.s >= 1800, a => toElev(a.e) / (a.s / 3600));
     const years = [...new Set(all.map(a => a.day.slice(0, 4)))];
     yearEl.innerHTML = `<option value="">All years</option>` + years.map(y => `<option>${y}</option>`).join("");
@@ -736,6 +891,7 @@ const Acts = (function () {
     if (a.ex) return `${a.ex.length} exercises · ${fmt(a.vol)} ${U.weight}`;
     if (a.cat === "Running" && a.m) return `${fmt(toDist(a.m), 1)} ${U.distance} · ${pace(a.s / toDist(a.m))}/${U.distance}`;
     if (a.cat === "Hiking") return `${fmt(toDist(a.m), 1)} ${U.distance} · ${fmt(toElev(a.e))} ${U.elevation}`;
+    if (a.cat === "Cycling" && a.m > 50 && a.s) return `${fmt(toDist(a.m), 1)} ${U.distance} · ${fmt(toDist(a.m) / (a.s / 3600), 1)} ${U.distance}/h`;
     return a.m > 50 ? `${fmt(toDist(a.m), 1)} ${U.distance} · ${dur(a.s)}` : dur(a.s);
   }
   function render() {
@@ -846,6 +1002,10 @@ const Acts = (function () {
         const rate = a.s ? toElev(a.e) / (a.s / 3600) : null, avg = hikeRateByYear[y];
         body += `<div class="stats">${stat("Distance", fmt(km, 1), U.distance)}${stat("Moving time", dur(a.s))}${stat("Climb", fmt(toElev(a.e)), U.elevation)}${stat("Climb speed", fmt(rate), U.elevation + "/h")}</div>`;
         if (avg && rate && a.e >= 100) body += cmpText((rate - avg) / avg * 100, false, `climb speed vs your median hike in ${y} (${fmt(avg)} ${U.elevation}/h)`);
+      } else if (a.cat === "Cycling" && a.m > 50 && a.s) {
+        const sp = km / (a.s / 3600), avg = rideSpeedByYear[y];
+        body += `<div class="stats">${stat("Distance", fmt(km, 1), U.distance)}${stat("Moving time", dur(a.s))}${stat("Avg speed", fmt(sp, 1), U.distance + "/h")}${stat("Climb", fmt(toElev(a.e)), U.elevation)}</div>`;
+        if (avg) body += cmpText((sp - avg) / avg * 100, false, `speed vs your median ride in ${y} (${fmt(avg, 1)} ${U.distance}/h)`);
       } else {
         body += `<div class="stats">${stat("Time", dur(a.s))}${a.m > 50 ? stat("Distance", fmt(km, 1), U.distance) : ""}${a.e > 0 ? stat("Climb", fmt(toElev(a.e)), U.elevation) : ""}</div>`;
       }

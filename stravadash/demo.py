@@ -110,6 +110,8 @@ def populate(store: Store, today: date | None = None, seed: int = 7) -> int:
             if rng.random() < 0.06:
                 sport, name, km, mins, climb = rng.choice([
                     ("Ride", "Bay trail ride", rng.uniform(20, 60), rng.randint(60, 180), rng.uniform(100, 700)),
+                    ("Ride", "Bay trail ride", rng.uniform(20, 60), rng.randint(60, 180), rng.uniform(100, 700)),
+                    ("VirtualRide", "Zwift", rng.uniform(15, 35), rng.randint(40, 80), rng.uniform(100, 400)),
                     ("Tennis", "Tennis", 0, rng.randint(60, 120), 0),
                     ("Swim", "Pool swim", rng.uniform(1, 2), rng.randint(30, 50), 0),
                     ("AlpineSki", "Tahoe", rng.uniform(20, 40), rng.randint(180, 300), 0),
@@ -118,7 +120,8 @@ def populate(store: Store, today: date | None = None, seed: int = 7) -> int:
                 when = datetime.combine(d, datetime.min.time()).replace(hour=11)
                 store.upsert_summary({"id": aid, "name": name, "sport_type": sport, "start_date": when.isoformat() + "Z",
                                       "start_date_local": when.isoformat() + "Z", "distance": km * 1000,
-                                      "moving_time": mins * 60, "elapsed_time": mins * 66, "total_elevation_gain": climb})
+                                      "moving_time": mins * 60, "elapsed_time": mins * 66, "total_elevation_gain": climb,
+                                      **({"average_watts": rng.uniform(150, 210), "kilojoules": mins * 60 * 0.18} if sport == "VirtualRide" else {})})
                 aid += 1
                 n += 1
             d += timedelta(days=1)

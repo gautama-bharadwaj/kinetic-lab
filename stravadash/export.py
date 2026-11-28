@@ -15,14 +15,15 @@ from stravadash import analysis
 PACKAGE = Path(__file__).parent
 
 
-def export_site(db_path: Path, out: Path, public: bool = True, weekly_target: int = 3, today: date | None = None) -> Path:
+def export_site(db_path: Path, out: Path, public: bool = True, weekly_target: int = 3, today: date | None = None,
+                goals: dict | None = None) -> Path:
     """Write index.html + static/ to `out`, with both unit systems and all exercise histories embedded."""
     payload: dict = {"static": True}
     with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as conn:
         sets = analysis.load_sets(conn)
         weight_unit = analysis.detect_weight_unit(sets)
         for system in ("imperial", "metric"):
-            data = analysis.build(conn, today=today, system=system, weekly_target=weekly_target)
+            data = analysis.build(conn, today=today, system=system, weekly_target=weekly_target, goals=goals)
             if public:
                 data = analysis.redact(data)
             units = analysis.Units.for_system(system, weight_unit)

@@ -19,11 +19,13 @@ workout description. No Hevy Pro subscription is needed.
 - **Gym:** lifetime totals, weekly volume, PRs per month, how much stronger
   you are on each lift since your first session, estimated one-rep max over
   time, working sets per muscle group, rep ranges and favourite training days.
-- **Running:** weekly and monthly distance, pace on every run, and personal
-  records from 400 m to the marathon (from Strava's best efforts) with how each
-  one improved over time.
-- **Hiking:** elevation and distance per year, biggest climbs, and climbing
-  speed (feet per hour) as an uphill fitness signal.
+- **Running, Hiking and Cycling** share one layout: this week / this year /
+  all time, weekly streak, your goal, this year vs past years, weekly and
+  monthly volume (switch between activities, distance, climb and time), a
+  fitness trend (pace, climb speed, ride speed), records with how each one
+  improved, and when and how far you usually go. Running adds real PRs from
+  Strava's best efforts, hiking adds "Everests climbed", and cycling adds your
+  Eddington number and power if you ride with a power meter.
 - **Other sports:** cycling, skiing, swimming, tennis and anything else,
   broken down per sport.
 - **Activities:** every activity, filterable by type, year and exercise. Open
@@ -32,6 +34,13 @@ workout description. No Hevy Pro subscription is needed.
   how it ranks against runs of a similar distance.
 
 Switch between miles and kilometres in the top corner.
+
+### Goals
+
+Edit [`goals.toml`](goals.toml) to set yearly and monthly targets, counted in
+activities (gym sessions, runs, hikes, rides, tennis or any Strava sport type).
+Strava's API doesn't share the goals you set in the app, so they live here.
+Progress shows on the Overview and on each sport's tab.
 
 | Gym | Activities |
 | --- | --- |

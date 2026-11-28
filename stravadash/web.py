@@ -12,7 +12,8 @@ from flask import Flask, Response, abort, jsonify, render_template, request
 from stravadash import analysis
 
 
-def create_app(db_path: Path, units: str = "imperial", weekly_target: int = 3, today: date | None = None) -> Flask:
+def create_app(db_path: Path, units: str = "imperial", weekly_target: int = 3, today: date | None = None,
+               goals: dict | None = None) -> Flask:
     app = Flask(__name__)
 
     def connect():
@@ -25,7 +26,7 @@ def create_app(db_path: Path, units: str = "imperial", weekly_target: int = 3, t
 
     def build():
         with connect() as conn:
-            return analysis.build(conn, today=today, system=system(), weekly_target=weekly_target)
+            return analysis.build(conn, today=today, system=system(), weekly_target=weekly_target, goals=goals)
 
     @app.get("/")
     def index():

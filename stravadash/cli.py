@@ -115,7 +115,10 @@ def _serve(settings, port: int, demo: bool) -> int:
         print("No data yet. Run `stravadash auth` and `stravadash sync` first, or try `stravadash serve --demo`.")
         return 1
     print(f"Dashboard running at http://localhost:{port}  (Ctrl+C to stop)")
-    create_app(db_path, units=settings.units, weekly_target=settings.weekly_target).run(port=port)
+    from stravadash.sports import load_goals
+
+    goals = load_goals(settings.goals_path)
+    create_app(db_path, units=settings.units, weekly_target=settings.weekly_target, goals=goals).run(port=port)
     return 0
 
 
@@ -134,6 +137,11 @@ def _export(settings, args) -> int:
     elif not db_path.exists():
         print("No data yet. Run `stravadash sync` first.")
         return 1
-    index = export_site(db_path, Path(args.out), public=not args.private, weekly_target=settings.weekly_target)
+    from stravadash.sports import load_goals
+
+    goals = load_goals(settings.goals_path)
+    if not goals:
+        print(f"No goals found at {settings.goals_path}; goal bars will be hidden.")
+    index = export_site(db_path, Path(args.out), public=not args.private, weekly_target=settings.weekly_target, goals=goals)
     print(f"Wrote {index} ({index.stat().st_size // 1024} KB). Open it in a browser or publish the folder.")
     return 0
