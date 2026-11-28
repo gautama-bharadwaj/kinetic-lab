@@ -12,7 +12,7 @@
   --bg: #f4f3f0; --surface: #fcfcfb; --border: #e3e2dd;
   --text: #0b0b0b; --text-2: #52514e; --text-3: #7a7974;
   --grid: #ecebe7;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #f2a600;
   --good: #0ca30c; --good-text: #006300; --warn-text: #8a5a00; --bad-text: #b02a2a;
   --heat0: #ecebe7; --heat1: #b7d3f6; --heat2: #6da7ec; --heat3: #2a78d6; --heat4: #184f95;
 }
@@ -21,7 +21,7 @@
     color-scheme: dark;
     --bg: #111110; --surface: #1a1a19; --border: #2e2e2b;
     --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86; --grid: #2a2a27;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05;
     --good-text: #4fcf4f; --warn-text: #f0b542; --bad-text: #ef7b7b;
     --heat0: #262624; --heat1: #104281; --heat2: #1c5cab; --heat3: #3987e5; --heat4: #86b6ef;
   }
@@ -30,7 +30,7 @@
   color-scheme: dark;
   --bg: #111110; --surface: #1a1a19; --border: #2e2e2b;
   --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86; --grid: #2a2a27;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05;
   --good-text: #4fcf4f; --warn-text: #f0b542; --bad-text: #ef7b7b;
   --heat0: #262624; --heat1: #104281; --heat2: #1c5cab; --heat3: #3987e5; --heat4: #86b6ef;
 }
@@ -86,6 +86,64 @@ tbody tr.click { cursor: pointer; } tbody tr.click:hover, tbody tr.sel { backgro
 .bars .track { height: 10px; }
 .bars .fill { height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); }
 input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; margin-bottom: 10px; }
+.bests { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.bests > div { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.bests .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.bests .v small { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.bests .l { font-size: 13px; color: var(--text-2); } .bests .w { font-size: 12px; color: var(--text-3); }
+td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
+/* Activities */
+.act-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+.chip .n { opacity: .7; font-variant-numeric: tabular-nums; }
+.act-bar input[type=search] { flex: 1 1 200px; width: auto; margin: 0; }
+.act-bar select { padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.act-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; align-items: start; }
+.act-list { padding: 0; overflow: hidden; }
+.act-month { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 10px 14px 6px; font-size: 12px; color: var(--text-3); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+.act-row { display: grid; grid-template-columns: 10px 58px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: inherit; text-align: left; }
+.act-row:focus:not(:focus-visible) { outline: none; }
+.act-row:hover { background: color-mix(in srgb, var(--s1) 6%, transparent); }
+.act-row[aria-current="true"] { background: color-mix(in srgb, var(--s1) 12%, transparent); }
+.act-row .dot { width: 10px; height: 10px; border-radius: 50%; }
+.act-row .d { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.act-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-row .t small { display: block; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.act-row .st { font-size: 13px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good-text); vertical-align: 1px; }
+.act-detail { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.act-detail .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.act-detail .kind { font-size: 12px; color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+.act-detail h2 { font-size: 18px; margin: 2px 0 2px; }
+.navbtns { display: flex; gap: 6px; flex: none; }
+.navbtns button, .more { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.navbtns button:disabled { opacity: .4; cursor: default; }
+.more { display: block; margin: 12px auto; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 14px 0; }
+.stats > div { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.stats .l { font-size: 12px; color: var(--text-2); } .stats .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stats .v small { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.exblock { border-top: 1px solid var(--border); padding: 12px 0 6px; }
+.exblock .hd { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.exblock .nm { font-weight: 600; } .exblock .grp { font-size: 12px; color: var(--text-3); }
+.exblock .cmp { font-size: 12px; color: var(--text-2); }
+.exblock table { margin-top: 6px; font-size: 13px; } .exblock td { padding: 4px 8px; }
+.exblock tr.warm td { color: var(--text-3); }
+.tag { font-size: 11px; color: var(--text-3); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.cmpline { font-size: 13px; color: var(--text-2); margin: 0 0 6px; }
+.kbd { font-size: 12px; color: var(--text-3); margin-top: 10px; }
+@media (max-width: 900px) {
+  .act-layout { grid-template-columns: minmax(0, 1fr); }
+  .act-detail { position: static; max-height: none; margin: 0; border-radius: 0; border-left: 0; border-right: 0; background: var(--bg); }
+  .act-detail.empty-state { display: none; }
+  .kbd { display: none; }
+}
+@media (max-width: 560px) {
+  .act-row { grid-template-columns: 10px 52px minmax(0, 1fr); row-gap: 2px; }
+  .act-row .st { grid-column: 3; text-align: left; }
+}
 .empty { color: var(--text-3); padding: 24px 0; text-align: center; }
 #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; }
 @media (max-width: 520px) { .bars .row { grid-template-columns: 110px 1fr 40px; } .kpi .value { font-size: 24px; } }
@@ -101,8 +159,8 @@ input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--bor
     <button role="tab" data-tab="gym">Gym</button>
     <button role="tab" data-tab="running">Running</button>
     <button role="tab" data-tab="hiking">Hiking</button>
-    <button role="tab" data-tab="heart">Heart</button>
-    <button role="tab" data-tab="other">Other activities</button>
+    <button role="tab" data-tab="other">Other sports</button>
+    <button role="tab" data-tab="activities">Activities</button>
   </nav>
 </header>
 <main>
@@ -115,10 +173,18 @@ input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--bor
     <div class="card" style="margin-top:14px"><h2>Every active day, past year</h2><p class="note">All sports · darker means more minutes moving</p><div class="heat" id="heat"></div>
       <div class="legend-row">Less <span class="sw" style="background:var(--heat0)"></span><span class="sw" style="background:var(--heat1)"></span><span class="sw" style="background:var(--heat2)"></span><span class="sw" style="background:var(--heat3)"></span><span class="sw" style="background:var(--heat4)"></span> More</div></div>
     <div class="card" style="margin-top:14px"><h2>This year vs. this point last year</h2><p class="note" id="yoyNote"></p><div class="scroll"><table id="yoy"></table></div></div>
+    <div class="card" style="margin-top:14px"><h2>All-time bests</h2><p class="note">Records to chase</p><div class="bests" id="bests"></div></div>
+    <div class="card" style="margin-top:14px"><h2>Hours moving per month</h2><p class="note">Last 24 months, by activity</p><div class="chart"><canvas id="hoursChart"></canvas></div></div>
+    <div class="card" style="margin-top:14px"><h2>Year by year</h2><p class="note">Every year you've logged · the current year runs to today</p><div class="scroll"><table id="years"></table></div></div>
   </section>
 
   <section class="tab" id="gym">
-    <div class="grid two">
+    <div class="grid kpis" id="gymKpis"></div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card"><h2>Volume lifted per week</h2><p class="note" id="volNote"></p><div class="chart"><canvas id="volChart"></canvas></div></div>
+      <div class="card"><h2>Personal records per month</h2><p class="note">Last 24 months · sessions where an exercise beat its best estimated 1RM</p><div class="chart"><canvas id="prChart"></canvas></div></div>
+    </div>
+    <div class="grid two" style="margin-top:14px">
       <div class="card"><h2>Working sets per muscle group</h2><p class="note">Last 4 weeks, warm-ups excluded</p><div class="bars" id="groupSets"></div></div>
       <div class="card"><h2>Days since you trained…</h2><p class="note">Longest gap first</p><div class="bars" id="groupDays"></div></div>
     </div>
@@ -128,7 +194,12 @@ input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--bor
         <div class="scroll"><table id="exTable"></table></div></div>
       <div class="card"><h2 id="exTitle">Progress</h2><p class="note" id="exNote">Pick an exercise</p><div class="chart tall"><canvas id="exChart"></canvas></div></div>
     </div>
-    <div class="card" style="margin-top:14px"><h2>Personal records, last 30 days</h2><p class="note">Sessions where an exercise beat its previous best estimated 1RM</p><div class="scroll"><table id="prTable"></table></div></div>
+    <div class="card" style="margin-top:14px"><h2>Strength since you started</h2><p class="note">Estimated 1RM in your first session vs your best · exercises with 5+ sessions</p><div class="scroll"><table id="gains"></table></div></div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card"><h2>Rep ranges</h2><p class="note">Working sets, last 90 days</p><div class="bars" id="repRanges"></div></div>
+      <div class="card"><h2>When you train</h2><p class="note">Gym sessions by weekday, past year</p><div class="bars" id="weekdays"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>Personal records, last 30 days</h2><p class="note">Sessions where an exercise beat its previous best estimated 1RM · click one to open that workout</p><div class="scroll"><table id="prTable"></table></div></div>
   </section>
 
   <section class="tab" id="running">
@@ -136,6 +207,10 @@ input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--bor
     <div class="grid two" style="margin-top:14px">
       <div class="card"><h2>Distance per month</h2><p class="note" id="runDistNote"></p><div class="chart"><canvas id="runMonthly"></canvas></div></div>
       <div class="card"><h2>Pace per run</h2><p class="note">Lower is faster · runs over 1 mi / 1.6 km</p><div class="chart"><canvas id="runPace"></canvas></div></div>
+    </div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="card"><h2>Distance per week</h2><p class="note" id="runWeekNote"></p><div class="chart"><canvas id="runWeekly"></canvas></div></div>
+      <div class="card"><h2>Fastest runs by distance</h2><p class="note">Best average pace over a whole run at least this long (Strava's split-level best efforts aren't stored)</p><div class="scroll"><table id="runBest"></table></div></div>
     </div>
   </section>
 
@@ -145,19 +220,8 @@ input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--bor
       <div class="card"><h2>Elevation climbed per year</h2><p class="note" id="hikeNote"></p><div class="chart"><canvas id="hikeYearly"></canvas></div></div>
       <div class="card"><h2>Biggest climbs</h2><p class="note">Top 5 hikes by elevation gain</p><div class="scroll"><table id="hikeTop"></table></div></div>
     </div>
+    <div class="card" style="margin-top:14px"><h2>Climbing speed</h2><p class="note" id="climbNote"></p><div class="chart"><canvas id="climbChart"></canvas></div></div>
   </section>
-  <section class="tab" id="heart">
-    <div class="grid kpis" id="heartKpis"></div>
-    <div class="grid two" style="margin-top:14px">
-      <div class="card"><h2>Heartbeats per <span class="u-dist"></span> on runs</h2><p class="note">Monthly median · lower means your heart does the same work with fewer beats</p><div class="chart"><canvas id="beatsChart"></canvas></div></div>
-      <div class="card"><h2>Average heart rate on runs</h2><p class="note">Monthly average, bpm · read it together with pace in the tooltip</p><div class="chart"><canvas id="hrChart"></canvas></div></div>
-    </div>
-    <div class="grid two" style="margin-top:14px">
-      <div class="card"><h2>Cardio minutes per week</h2><p class="note">Everything except strength sessions · dashed line is the 150-minute weekly guideline</p><div class="chart"><canvas id="cardioChart"></canvas></div></div>
-      <div class="card"><h2>Heart rate by activity</h2><p class="note">Activities recorded with a heart rate monitor</p><div class="scroll"><table id="hrTable"></table></div></div>
-    </div>
-  </section>
-
   <section class="tab" id="other">
     <div class="grid kpis" id="otherKpis"></div>
     <div class="grid two" style="margin-top:14px">
@@ -165,6 +229,17 @@ input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--bor
       <div class="card"><h2 id="sportTitle">Per year</h2><p class="note" id="sportNote"></p><div class="chart"><canvas id="sportYearly"></canvas></div></div>
     </div>
     <div class="card" style="margin-top:14px"><h2>Breakdown by activity</h2><p class="note">Click a row to see it year by year</p><div class="scroll"><table id="otherTable"></table></div></div>
+  </section>
+  <section class="tab" id="activities">
+    <div class="act-bar">
+      <div class="chips" id="actChips" role="group" aria-label="Activity type"></div>
+      <input type="search" id="actSearch" placeholder="Search, e.g. bench or squat" aria-label="Search activities">
+      <select id="actYear" aria-label="Year"></select>
+    </div>
+    <div class="act-layout">
+      <div class="card act-list" id="actList"><div class="empty">Loading activities…</div></div>
+      <div class="card act-detail empty-state" id="actDetail"><div class="empty">Pick an activity to see the details.</div></div>
+    </div>
   </section>
 </main>
 <div id="tip"></div>
@@ -302,6 +377,46 @@ charts.weekly = new Chart(document.getElementById("weeklyChart"), {
     rows.map(([k, label, d]) => `<tr><td>${label}</td><td class="num">${fmt(y.current[k], d)}</td><td class="num">${fmt(y.previous[k], d)}</td><td class="num">${delta(y.change_pct[k])}</td><td class="num">${fmt(m.current[k], d)}</td><td class="num">${fmt(m.previous[k], d)}</td><td class="num">${delta(m.change_pct[k])}</td></tr>`).join("") + "</tbody>";
 })();
 
+const monthLabel = m => new Date(m + "-01T00:00").toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+const longDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+  : /^\d{4}-\d{2}$/.test(s) ? new Date(s + "-01T00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) : s;
+const legendOn = { display: true, position: "bottom", labels: { boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 2 } };
+
+// All-time bests
+document.getElementById("bests").innerHTML = (D.bests || []).length
+  ? D.bests.map(b => `<div><div class="l">${esc(b.label)}</div><div class="v">${fmt(b.value, b.value % 1 ? 1 : 0)} <small>${esc(b.unit)}</small></div><div class="w">${esc(b.when.replace(/(\d{4}-\d{2}(-\d{2})?)/, m => longDate(m)))}</div></div>`).join("")
+  : `<div class="empty">Sync some activities to see your bests.</div>`;
+
+// Hours per month, stacked by activity
+(function () {
+  const mh = D.monthly_hours, cols = { Gym: "--s1", Running: "--s2", Hiking: "--s3", Other: "--s4" };
+  charts.hours = new Chart(document.getElementById("hoursChart"), {
+    type: "bar",
+    data: { labels: mh.months.map(monthLabel), datasets: Object.entries(cols).map(([k, v]) => ({ label: k, data: mh.series[k],
+      backgroundColor: css(v), borderColor: css("--surface"), borderWidth: { top: 2 }, borderSkipped: "bottom", maxBarThickness: 28 })) },
+    options: { scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+      y: { stacked: true, beginAtZero: true, title: { display: true, text: "hours" } } },
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: legendOn, tooltip: { filter: i => i.raw > 0, callbacks: { label: i => `${i.dataset.label}: ${fmt(i.raw, 1)} h`,
+        footer: items => `Total ${fmt(items.reduce((a, i) => a + i.raw, 0), 1)} h` } } } },
+  });
+})();
+
+// Year by year
+(function () {
+  const ys = D.years || [];
+  const cols = [["gym_sessions", "Gym sessions", 0], ["gym_sets", "Working sets", 0], ["gym_volume", `Volume (${U.weight})`, 0],
+    ["runs", "Runs", 0], ["run_dist", `Run ${U.distance}`, 1], ["hikes", "Hikes", 0], ["hike_elev", `Climb (${U.elevation})`, 0],
+    ["active_hours", "Hours", 0], ["active_days", "Active days", 0]];
+  const max = Object.fromEntries(cols.map(([k]) => [k, Math.max(...ys.filter(y => !y.partial).map(y => y[k]), 0)]));
+  document.getElementById("years").innerHTML = ys.length
+    ? `<thead><tr><th>Year</th>${cols.map(([, l]) => `<th class="num">${l}</th>`).join("")}</tr></thead><tbody>` +
+      ys.map(y => `<tr><td>${y.year}${y.partial ? " <span class=\"delta flat\">so far</span>" : ""}</td>${cols.map(([k, , d]) =>
+        `<td class="num">${y[k] && y[k] >= max[k] ? "<strong>" + fmt(y[k], d) + "</strong>" : fmt(y[k], d)}</td>`).join("")}</tr>`).join("") +
+      `</tbody>` : `<tbody><tr><td class="empty">No activities yet.</td></tr></tbody>`;
+  if (ys.length) document.querySelector("#years").closest(".card").querySelector(".note").textContent += " · bold marks a record (the current year counts once it beats every full year)";
+})();
+
 // ---------- Gym ----------
 function barsList(el, entries, unit) {
   const max = Math.max(1, ...entries.map(e => e[1]));
@@ -318,7 +433,7 @@ function barsList(el, entries, unit) {
 
 let sortKey = "sessions", sortDir = -1, selected = null;
 const exCols = [["exercise", "Exercise"], ["sessions", "Sessions", 1], ["best_set", "Best set"],
-  ["best_e1rm", `1RM est.`, 1], ["change_pct", "90 days", 1]];
+  ["best_e1rm", `1RM est.`, 1], ["change_pct", "90 days", 1], ["all_time_change_pct", "All time", 1]];
 function renderExercises() {
   const f = document.getElementById("exSearch").value.toLowerCase();
   const rows = D.exercises.filter(e => e.exercise.toLowerCase().includes(f) || e.muscle_group.toLowerCase().includes(f))
@@ -327,8 +442,8 @@ function renderExercises() {
     `<thead><tr>${exCols.map(([k, l, n]) => `<th class="${n ? "num" : ""}" data-k="${k}">${l}${k === sortKey ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead><tbody>` +
     (rows.length ? rows.map(e => `<tr class="click ${e.exercise === selected ? "sel" : ""}" data-ex="${esc(e.exercise)}"><td>${esc(e.exercise)}<div class="note" style="margin:0">${e.muscle_group}</div></td><td class="num">${e.sessions}</td>
       <td>${e.best_set ?? (e.best_duration_s ? e.best_duration_s + "s" : e.best_reps ? e.best_reps + " reps" : "–")}</td>
-      <td class="num">${fmt(e.best_e1rm)}</td><td class="num">${e.change_pct == null ? "–" : delta(e.change_pct)}</td></tr>`).join("")
-      : `<tr><td colspan="5" class="empty">No exercises</td></tr>`) + "</tbody>";
+      <td class="num">${fmt(e.best_e1rm)}</td><td class="num">${e.change_pct == null ? "–" : delta(e.change_pct)}</td><td class="num">${e.all_time_change_pct == null ? "–" : delta(e.all_time_change_pct)}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">No exercises</td></tr>`) + "</tbody>";
 }
 document.getElementById("exSearch").oninput = renderExercises;
 document.getElementById("exTable").onclick = e => {
@@ -365,8 +480,55 @@ if (firstWeighted) showExercise(firstWeighted.exercise);
 
 document.getElementById("prTable").innerHTML = D.recent_prs.length
   ? `<thead><tr><th>Date</th><th>Exercise</th><th class="num">Est. 1RM (${U.weight})</th><th class="num">Previous best</th><th class="num">Gain</th></tr></thead><tbody>` +
-    D.recent_prs.map(p => `<tr><td>${shortDate(p.day)}</td><td>${esc(p.exercise)}</td><td class="num">${fmt(p.e1rm, 1)}</td><td class="num">${fmt(p.previous, 1)}</td><td class="num">${delta(p.gain_pct)}</td></tr>`).join("") + "</tbody>"
+    D.recent_prs.map(p => `<tr class="click" title="Open this session" data-day="${p.day}" data-ex="${esc(p.exercise)}"><td>${shortDate(p.day)}</td><td>${esc(p.exercise)}</td><td class="num">${fmt(p.e1rm, 1)}</td><td class="num">${fmt(p.previous, 1)}</td><td class="num">${delta(p.gain_pct)}</td></tr>`).join("") + "</tbody>"
   : `<tbody><tr><td class="empty">No new PRs in the last 30 days. Time to push one set a little harder.</td></tr></tbody>`;
+
+// Lifetime gym stats
+(function () {
+  const g = D.gym;
+  if (!g || !g.sessions) { document.getElementById("gymKpis").style.display = "none"; return; }
+  const car = U.weight === "kg" ? 1800 : 4000;
+  const avg = g.avg_minutes_recent, before = g.avg_minutes_before;
+  document.getElementById("gymKpis").innerHTML = [
+    kpi("Gym sessions, all time", fmt(g.sessions), "", `<span class="delta flat">since ${longDate(g.first_day)}</span>`),
+    kpi("Total weight lifted", new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 2 }).format(g.total_volume), U.weight, `<span class="delta flat">about ${fmt(g.total_volume / car)} cars' worth</span>`),
+    kpi("Working sets", fmt(g.total_sets), "", `<span class="delta flat">${fmt(g.total_reps)} reps · ${fmt(g.total_hours)} h</span>`),
+    kpi("Avg session", avg ?? "–", "min", avg != null && before ? `<span class="delta flat">last 90 days · before ${before} min${g.sets_per_session_recent ? ` · ${g.sets_per_session_recent} sets` : ""}</span>` : ""),
+    kpi("PRs this year", fmt(g.prs_this_year), "", `<span class="delta flat">${fmt(g.prs_total)} all time</span>`),
+  ].join("");
+
+  const groups = Object.keys(D.weekly.volume_by_group);
+  const total = D.weekly.weeks.map((_, i) => groups.reduce((a, k) => a + D.weekly.volume_by_group[k][i], 0));
+  const nonzero = total.slice(0, -1).filter(v => v > 0);
+  const avgVol = nonzero.length ? nonzero.reduce((a, b) => a + b, 0) / nonzero.length : 0;
+  document.getElementById("volNote").textContent = `Weight × reps of working sets, ${U.weight} · last 26 weeks · dashed line is your average training week (${fmt(avgVol)} ${U.weight})`;
+  charts.vol = new Chart(document.getElementById("volChart"), {
+    data: { labels: D.weekly.weeks.map(shortDate), datasets: [
+      { type: "bar", data: total, backgroundColor: css("--s1"), ...bar },
+      { type: "line", data: total.map(() => avgVol), borderColor: css("--text-3"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 }] },
+    options: { scales: axes(U.weight), plugins: { tooltip: { filter: i => i.datasetIndex === 0, callbacks: { title: i => "Week of " + i[0].label,
+      label: i => `${fmt(i.raw)} ${U.weight}`,
+      afterLabel: i => groups.map(k => [k, D.weekly.volume_by_group[k][i.dataIndex]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4)
+        .map(([k, v]) => `${k}: ${fmt(v)}`) } } } },
+  });
+
+  const pm = g.pr_months;
+  charts.prs = new Chart(document.getElementById("prChart"), {
+    type: "bar", data: { labels: pm.months.map(monthLabel), datasets: [{ data: pm.prs, backgroundColor: css("--s3"), ...bar }] },
+    options: { scales: axes("PRs"), plugins: { tooltip: { callbacks: { label: i => `${i.raw} PRs · ${pm.sessions[i.dataIndex]} gym sessions` } } } },
+  });
+
+  const gains = D.strength_gains || [], top = Math.max(1, ...gains.map(x => x.pct));
+  document.getElementById("gains").innerHTML = gains.length
+    ? `<thead><tr><th>Exercise</th><th class="num">First (${U.weight})</th><th class="num">Best (${U.weight})</th><th class="num">Gain</th><th style="width:30%"></th></tr></thead><tbody>` +
+      gains.map(x => `<tr class="click" data-ex="${esc(x.exercise)}"><td>${esc(x.exercise)}<div class="note" style="margin:0">${x.sessions} sessions since ${longDate(x.since)}</div></td><td class="num">${fmt(x.first, 1)}</td><td class="num">${fmt(x.best, 1)}</td><td class="num">${delta(x.pct)}</td>
+        <td><div class="minibar" style="width:${Math.max(0, x.pct) / top * 100}%"></div></td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="empty">Log an exercise 5 times to see how far you've come.</td></tr></tbody>`;
+  document.getElementById("gains").onclick = e => { const tr = e.target.closest("tr[data-ex]"); if (tr) { showExercise(tr.dataset.ex); document.getElementById("exTitle").scrollIntoView({ behavior: "smooth", block: "center" }); } };
+
+  barsList(document.getElementById("repRanges"), g.rep_ranges.map(r => [r.label, r.sets]), "");
+  barsList(document.getElementById("weekdays"), g.weekdays.labels.map((l, i) => [l, g.weekdays.sessions[i]]), "");
+})();
 
 // ---------- Running ----------
 (function () {
@@ -391,8 +553,24 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
     options: { scales: {
       x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
       y: { reverse: true, title: { display: true, text: "min/" + U.distance }, ticks: { callback: v => pace(v) } } },
-      plugins: { tooltip: { callbacks: { label: i => { const p = pts[i.dataIndex]; return `${shortDate(p.day)} · ${fmt(p.dist, 2)} ${U.distance} at ${pace(p.pace_s)}/${U.distance}${p.hr ? ` · ${Math.round(p.hr)} bpm` : ""}`; } } } } },
+      plugins: { tooltip: { callbacks: { label: i => { const p = pts[i.dataIndex]; return `${shortDate(p.day)} · ${fmt(p.dist, 2)} ${U.distance} at ${pace(p.pace_s)}/${U.distance}`; } } } } },
   });
+
+  const wk = r.weekly;
+  if (wk) {
+    const active = wk.dist.slice(0, -1).filter(v => v > 0);
+    document.getElementById("runWeekNote").textContent = `Last 26 weeks, ${U.distance}` + (active.length ? ` · ${fmt(active.reduce((a, b) => a + b, 0) / active.length, 1)} ${U.distance} in an average running week` : "");
+    charts.runWeekly = new Chart(document.getElementById("runWeekly"), {
+      type: "bar", data: { labels: wk.weeks.map(shortDate), datasets: [{ data: wk.dist, backgroundColor: css("--s2"), ...bar }] },
+      options: { scales: axes(U.distance), plugins: { tooltip: { callbacks: { title: i => "Week of " + i[0].label, label: i => `${fmt(i.raw, 1)} ${U.distance}` } } } },
+    });
+  }
+  const hms = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(Math.round(t % 60)).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`; };
+  document.getElementById("runBest").innerHTML = (r.best_paces || []).length
+    ? `<thead><tr><th>Distance</th><th class="num">Pace /${U.distance}</th><th class="num">Equivalent time</th><th>Run</th><th class="num">Runs this long</th></tr></thead><tbody>` +
+      r.best_paces.map(b => `<tr><td>${b.label}</td><td class="num">${pace(b.pace_s)}</td><td class="num">${hms(b.time_s)}</td><td>${fmt(b.dist, 1)} ${U.distance}, ${longDate(b.day)}</td><td class="num">${b.count}</td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="empty">No runs long enough yet.</td></tr></tbody>`;
 })();
 
 // ---------- Hiking ----------
@@ -411,51 +589,20 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
   });
   document.getElementById("hikeTop").innerHTML = `<thead><tr><th>Date</th><th>Hike</th><th class="num">${U.distance}</th><th class="num">${U.elevation}</th></tr></thead><tbody>` +
     h.biggest.map(x => `<tr><td>${new Date(x.day + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</td><td>${esc(x.name)}</td><td class="num">${fmt(x.dist, 1)}</td><td class="num">${fmt(x.elev)}</td></tr>`).join("") + "</tbody>";
-})();
 
-// ---------- Heart ----------
-(function () {
-  const h = D.heart;
-  document.querySelectorAll(".u-dist").forEach(e => e.textContent = U.distance);
-  const g = h.guideline_min, cw = h.cardio_this_week;
-  const tiles = [];
-  if (h.run_recent) {
-    tiles.push(kpi(`Heartbeats per ${U.distance}`, fmt(h.run_recent.beats_per), "", `${delta(h.beats_change_pct, true).replace("no data last year", "")} <span class="delta flat">vs your first runs (${fmt(h.run_first.beats_per)})</span>`));
-    tiles.push(kpi("Avg run heart rate", h.run_recent.avg_hr, "bpm", `<span class="delta flat">last 90 days · first runs ${h.run_first.avg_hr}</span>`));
-    tiles.push(kpi("Run pace", pace(h.run_recent.pace_s), "/" + U.distance, `<span class="delta flat">last 90 days · first runs ${pace(h.run_first.pace_s)}</span>`));
-  }
-  tiles.push(kpi("Cardio this week", cw, "min", cw >= g ? `<span class="delta up">✓ past ${g} min</span>` : `<span class="delta flat">${g - cw} min to go</span>`));
-  tiles.push(kpi(`Weeks at ${g}+ min`, h.weeks_meeting_guideline, `of ${h.weekly_cardio.weeks.length - 1}`, `<span class="delta flat">last 6 months</span>`));
-  document.getElementById("heartKpis").innerHTML = tiles.join("");
-
-  const m = h.run_monthly || [];
-  const lineOpts = (fmtY, unit) => ({
-    interaction: { mode: "index", intersect: false },
-    scales: { ...axes(unit, { beginAtZero: false }) },
-    plugins: { tooltip: { callbacks: { label: i => { const r = m[i.dataIndex];
-      return `${fmtY(i.raw)} · ${r.runs} runs · avg ${r.avg_hr} bpm at ${pace(r.pace_s)}/${U.distance}`; } } } },
+  const cr = h.climb_rate;
+  if (!cr || !cr.count) { document.getElementById("climbChart").closest(".card").style.display = "none"; return; }
+  document.getElementById("climbNote").textContent = `${U.elevation} climbed per moving hour, hikes with ${U.elevation === "ft" ? "330 ft" : "100 m"}+ of climbing · higher is fitter` +
+    (cr.recent_median ? ` · past year median ${fmt(cr.recent_median)} ${U.elevation}/h` : "") + (cr.before_median ? `, before that ${fmt(cr.before_median)}` : "");
+  charts.climb = new Chart(document.getElementById("climbChart"), {
+    type: "scatter",
+    data: { datasets: [{ data: cr.points.map(p => ({ x: new Date(p.day + "T00:00").getTime(), y: p.rate })),
+      backgroundColor: css("--s3"), borderColor: css("--surface"), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 }] },
+    options: { scales: {
+      x: { type: "linear", grid: { display: false }, ticks: { maxTicksLimit: 6, callback: v => new Date(v).toLocaleDateString(undefined, { month: "short", year: "2-digit" }) } },
+      y: { beginAtZero: true, title: { display: true, text: U.elevation + "/hour" } } },
+      plugins: { tooltip: { callbacks: { label: i => { const p = cr.points[i.dataIndex]; return `${longDate(p.day)} · ${fmt(p.rate)} ${U.elevation}/h · ${fmt(p.elev)} ${U.elevation} over ${fmt(p.dist, 1)} ${U.distance}`; } } } } },
   });
-  const line = (id, values, fmtY, unit) => {
-    if (!m.length) { document.getElementById(id).parentElement.innerHTML = `<div class="empty">No runs with heart rate yet.</div>`; return; }
-    charts[id] = new Chart(document.getElementById(id), {
-      type: "line", data: { labels: m.map(x => x.month), datasets: [{ data: values, borderColor: css("--s1"), backgroundColor: css("--s1"),
-        borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, cubicInterpolationMode: "monotone" }] }, options: lineOpts(fmtY, unit) });
-  };
-  line("beatsChart", m.map(x => x.beats_per), v => `${fmt(v)} beats/${U.distance}`, "beats");
-  line("hrChart", m.map(x => x.avg_hr), v => `${v} bpm`, "bpm");
-
-  charts.cardio = new Chart(document.getElementById("cardioChart"), {
-    data: { labels: h.weekly_cardio.weeks.map(shortDate), datasets: [
-      { type: "bar", data: h.weekly_cardio.minutes, backgroundColor: css("--s1"), ...bar },
-      { type: "line", data: h.weekly_cardio.weeks.map(() => g), borderColor: css("--text-3"), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 },
-    ] },
-    options: { scales: axes("minutes"), plugins: { tooltip: { filter: i => i.datasetIndex === 0, callbacks: { title: i => "Week of " + i[0].label, label: i => `${i.raw} min` } } } },
-  });
-
-  document.getElementById("hrTable").innerHTML = (h.by_sport || []).length
-    ? `<thead><tr><th>Activity</th><th class="num">With HR</th><th class="num">Avg bpm</th><th class="num">Max bpm</th></tr></thead><tbody>` +
-      h.by_sport.map(x => `<tr><td>${esc(x.label)}</td><td class="num">${x.count}</td><td class="num">${x.avg_hr}</td><td class="num">${x.max_hr ?? "–"}</td></tr>`).join("") + "</tbody>"
-    : `<tbody><tr><td class="empty">No activities with heart rate yet.</td></tr></tbody>`;
 })();
 
 // ---------- Other activities ----------
@@ -491,6 +638,189 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
   table.onclick = e => { const tr = e.target.closest("tr[data-s]"); if (tr) show(tr.dataset.s); };
   show(sel);
 })();
+
+// ---------- Activities ----------
+const Acts = (function () {
+  const CAT_COLOR = { Gym: "--s1", Running: "--s2", Hiking: "--s3", Other: "--s4" };
+  const CATS = ["All", "Gym", "Running", "Hiking", "Other"];
+  const PAGE = 120;
+  const toDist = m => m / (U.distance === "mi" ? 1609.344 : 1000);
+  const toElev = m => m * (U.elevation === "ft" ? 3.28084 : 1);
+  const dur = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`; };
+  const listEl = document.getElementById("actList"), detailEl = document.getElementById("actDetail");
+  const searchEl = document.getElementById("actSearch"), yearEl = document.getElementById("actYear"), chipsEl = document.getElementById("actChips");
+  const narrow = matchMedia("(max-width: 900px)");
+  let all = null, shown = [], cat = "All", limit = PAGE, cur = null, loading = null, pending = null;
+  let runPaceByYear = {}, hikeRateByYear = {};
+
+  function load() {
+    if (all) return Promise.resolve();
+    if (loading) return loading;
+    loading = new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = "activities.js" + (STATIC ? "?v=" + D.today : "");
+      s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+    }).then(() => { all = window.ACTIVITIES || []; prepare(); }, () => {
+      listEl.innerHTML = `<div class="empty">Couldn't load the activity list.</div>`;
+    });
+    return loading;
+  }
+  const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  function prepare() {
+    all.forEach((a, i) => {
+      a.i = i;
+      a.text = (a.name + " " + a.label + " " + (a.ex || []).map(e => e.name + " " + e.group).join(" ")).toLowerCase();
+    });
+    const by = (f, key) => { const o = {}; all.filter(f).forEach(a => (o[a.day.slice(0, 4)] ||= []).push(key(a))); return Object.fromEntries(Object.entries(o).map(([y, v]) => [y, median(v)])); };
+    runPaceByYear = by(a => a.cat === "Running" && a.m >= 1609 && a.s > 0, a => a.s / toDist(a.m));
+    hikeRateByYear = by(a => a.cat === "Hiking" && a.e >= 100 && a.s >= 1800, a => toElev(a.e) / (a.s / 3600));
+    const years = [...new Set(all.map(a => a.day.slice(0, 4)))];
+    yearEl.innerHTML = `<option value="">All years</option>` + years.map(y => `<option>${y}</option>`).join("");
+    render();
+  }
+  function filtered() {
+    const q = searchEl.value.trim().toLowerCase(), y = yearEl.value;
+    return all.filter(a => (cat === "All" || a.cat === cat) && (!y || a.day.startsWith(y)) && (!q || q.split(/\s+/).every(w => a.text.includes(w))));
+  }
+  function title(a) {
+    if (a.name !== a.label || !a.ex) return a.name;
+    // Public builds hide workout titles, so name a gym session after what it trained.
+    const n = {};
+    a.ex.forEach(e => { if (e.group !== "Other") n[e.group] = (n[e.group] || 0) + e.sets.filter(s => s[3] !== "W").length; });
+    const top = Object.entries(n).sort((x, y) => y[1] - x[1]).slice(0, 2).map(x => x[0]);
+    return top.length ? top.join(" · ") : a.name;
+  }
+  function summary(a) {
+    if (a.ex) return `${a.ex.length} exercises · ${fmt(a.vol)} ${U.weight}`;
+    if (a.cat === "Running" && a.m) return `${fmt(toDist(a.m), 1)} ${U.distance} · ${pace(a.s / toDist(a.m))}/${U.distance}`;
+    if (a.cat === "Hiking") return `${fmt(toDist(a.m), 1)} ${U.distance} · ${fmt(toElev(a.e))} ${U.elevation}`;
+    return a.m > 50 ? `${fmt(toDist(a.m), 1)} ${U.distance} · ${dur(a.s)}` : dur(a.s);
+  }
+  function render() {
+    // chips with counts that respect the year + search filters
+    const q = searchEl.value.trim().toLowerCase(), y = yearEl.value;
+    const base = all.filter(a => (!y || a.day.startsWith(y)) && (!q || q.split(/\s+/).every(w => a.text.includes(w))));
+    chipsEl.innerHTML = CATS.map(c => { const n = c === "All" ? base.length : base.filter(a => a.cat === c).length;
+      return `<button class="chip" data-c="${c}" aria-pressed="${c === cat}">${c !== "All" ? `<span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(${CAT_COLOR[c]})"></span>` : ""}${c}<span class="n">${n}</span></button>`; }).join("");
+    shown = filtered();
+    if (!shown.length) { listEl.innerHTML = `<div class="empty">Nothing matches. Try another filter or search.</div>`; return; }
+    let html = "", month = "";
+    const monthCount = {};
+    shown.forEach(a => monthCount[a.day.slice(0, 7)] = (monthCount[a.day.slice(0, 7)] || 0) + 1);
+    shown.slice(0, limit).forEach(a => {
+      const m = a.day.slice(0, 7);
+      if (m !== month) { month = m; html += `<div class="act-month"><span>${longDate(m)}</span><span>${monthCount[m]} ${monthCount[m] === 1 ? "activity" : "activities"}</span></div>`; }
+      const sub = a.ex ? a.ex.slice(0, 3).map(e => e.name.replace(/\s*\(.*?\)/, "")).join(", ") + (a.ex.length > 3 ? "…" : "") : (a.name !== a.label ? a.label : "");
+      html += `<button class="act-row" data-i="${a.i}" aria-current="${cur === a.i}"><span class="dot" style="background:var(${CAT_COLOR[a.cat]})"></span>
+        <span class="d">${new Date(a.day + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}</span>
+        <span class="t">${esc(title(a))}${a.prs ? ` <span class="pr-badge">${a.prs} PR${a.prs > 1 ? "s" : ""}</span>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+        <span class="st">${summary(a)}</span></button>`;
+    });
+    if (shown.length > limit) html += `<button class="more" id="actMore">Show ${Math.min(PAGE, shown.length - limit)} more (${shown.length - limit} left)</button>`;
+    listEl.innerHTML = html;
+    if (cur != null && narrow.matches) placeDetail();
+  }
+  function stat(l, v, unit = "") { return `<div><div class="l">${l}</div><div class="v">${v}${unit ? ` <small>${unit}</small>` : ""}</div></div>`; }
+  function cmpText(diffPct, betterWhenLower, what) {
+    if (diffPct == null || !isFinite(diffPct)) return "";
+    const good = betterWhenLower ? diffPct < 0 : diffPct > 0;
+    return `<p class="cmpline"><span class="delta ${Math.abs(diffPct) < 1 ? "flat" : good ? "up" : "down"}">${diffPct > 0 ? "▲" : "▼"} ${fmt(Math.abs(diffPct), 1)}%</span> ${what}</p>`;
+  }
+  function showDetail(i) {
+    const a = all[i]; cur = i;
+    listEl.querySelectorAll(".act-row").forEach(r => r.setAttribute("aria-current", +r.dataset.i === i));
+    const pos = shown.findIndex(x => x.i === i);
+    const date = new Date(a.day + "T00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    let body = "";
+    if (a.ex) {
+      const prs = a.prs;
+      body += `<div class="stats">${stat("Duration", a.s ? dur(a.s) : "–")}${stat("Volume", fmt(a.vol), U.weight)}${stat("Working sets", a.sets)}${stat("Records", prs ? `${prs} <span class="pr-badge">PR</span>` : "0")}</div>`;
+      body += a.ex.map(e => {
+        let cmp = "";
+        if (e.pr) cmp = `<span class="pr-badge">PR</span> est. 1RM ${fmt(e.e1rm, 1)} ${U.weight}${e.prev ? ` · last time ${fmt(e.prev, 1)}` : ""}`;
+        else if (e.e1rm && e.prev) { const d = (e.e1rm - e.prev) / e.prev * 100;
+          cmp = `est. 1RM ${fmt(e.e1rm, 1)} ${U.weight} <span class="delta ${Math.abs(d) < 0.5 ? "flat" : d > 0 ? "up" : "down"}">${Math.abs(d) < 0.5 ? "• same as" : (d > 0 ? "▲ " : "▼ ") + fmt(Math.abs(d), 1) + "% vs"} last time</span>`; }
+        else if (e.e1rm) cmp = `est. 1RM ${fmt(e.e1rm, 1)} ${U.weight} · first time logged`;
+        let n = 0;
+        const rows = e.sets.map(([w, r, d, t]) => {
+          const label = t === "W" ? "W" : String(++n);
+          const what = w && r ? `${fmt(w, 1)} ${U.weight} × ${r}` : r ? `${r} reps` : d ? `${d}s` : "–";
+          const tag = { F: "failure", D: "drop set" }[t];
+          return `<tr class="${t === "W" ? "warm" : ""}"><td style="width:36px">${label}</td><td>${what}${tag ? ` <span class="tag">${tag}</span>` : ""}${t === "W" ? ` <span class="tag">warm-up</span>` : ""}</td></tr>`;
+        }).join("");
+        return `<div class="exblock"><div class="hd"><div><span class="nm">${esc(e.name)}</span> <span class="grp">${esc(e.group)}</span></div><div class="cmp">${cmp}</div></div><table><tbody>${rows}</tbody></table></div>`;
+      }).join("");
+    } else {
+      const y = a.day.slice(0, 4), km = toDist(a.m);
+      if (a.cat === "Running" && a.m) {
+        const p = a.s / km, avg = runPaceByYear[y];
+        body += `<div class="stats">${stat("Distance", fmt(km, 2), U.distance)}${stat("Time", dur(a.s))}${stat("Pace", pace(p), "/" + U.distance)}${stat("Climb", fmt(toElev(a.e)), U.elevation)}</div>`;
+        if (avg && km >= 1) body += cmpText((p - avg) / avg * 100, true, `pace vs your median run in ${y} (${pace(avg)}/${U.distance})`);
+      } else if (a.cat === "Hiking") {
+        const rate = a.s ? toElev(a.e) / (a.s / 3600) : null, avg = hikeRateByYear[y];
+        body += `<div class="stats">${stat("Distance", fmt(km, 1), U.distance)}${stat("Moving time", dur(a.s))}${stat("Climb", fmt(toElev(a.e)), U.elevation)}${stat("Climb speed", fmt(rate), U.elevation + "/h")}</div>`;
+        if (avg && rate && a.e >= 100) body += cmpText((rate - avg) / avg * 100, false, `climb speed vs your median hike in ${y} (${fmt(avg)} ${U.elevation}/h)`);
+      } else {
+        body += `<div class="stats">${stat("Time", dur(a.s))}${a.m > 50 ? stat("Distance", fmt(km, 1), U.distance) : ""}${a.e > 0 ? stat("Climb", fmt(toElev(a.e)), U.elevation) : ""}</div>`;
+      }
+    }
+    detailEl.classList.remove("empty-state");
+    detailEl.innerHTML = `<div class="top"><div><div class="kind"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(${CAT_COLOR[a.cat]})"></span>${esc(a.label)}</div>
+      <h2>${esc(title(a))}</h2><div class="sub">${date}${a.id ? ` · <a href="https://www.strava.com/activities/${a.id}" target="_blank" rel="noopener">Open in Strava</a>` : ""}</div></div>
+      <div class="navbtns"><button data-go="-1" ${pos <= 0 ? "disabled" : ""} aria-label="Newer activity">‹ Newer</button><button data-go="1" ${pos < 0 || pos >= shown.length - 1 ? "disabled" : ""} aria-label="Older activity">Older ›</button></div></div>
+      ${body}<div class="kbd">Tip: use ↑ and ↓ to move through the list.</div>`;
+    if (narrow.matches) placeDetail(true);
+  }
+  function placeDetail(scroll) {
+    // On phones the details open right under the tapped row.
+    const row = listEl.querySelector(`.act-row[data-i="${cur}"]`);
+    if (row) { row.after(detailEl); if (scroll) row.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  }
+  function go(step) {
+    const pos = shown.findIndex(x => x.i === cur), next = shown[pos + step];
+    if (!next) return;
+    if (shown.indexOf(next) >= limit) { limit += PAGE; render(); }
+    showDetail(next.i);
+    listEl.querySelector(`.act-row[data-i="${next.i}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  function resetPlacement() {
+    if (!narrow.matches && detailEl.parentElement !== listEl.parentElement) listEl.after(detailEl);
+  }
+  narrow.addEventListener?.("change", () => { resetPlacement(); if (narrow.matches && cur != null) placeDetail(); });
+
+  chipsEl.onclick = e => { const b = e.target.closest(".chip"); if (b) { cat = b.dataset.c; limit = PAGE; render(); } };
+  searchEl.oninput = () => { limit = PAGE; render(); };
+  yearEl.onchange = () => { limit = PAGE; render(); };
+  listEl.onclick = e => {
+    if (e.target.id === "actMore") { limit += PAGE; return render(); }
+    const r = e.target.closest(".act-row"); if (r) showDetail(+r.dataset.i);
+  };
+  detailEl.onclick = e => { const b = e.target.closest("button[data-go]"); if (b) go(+b.dataset.go); };
+  document.addEventListener("keydown", e => {
+    if (!document.getElementById("activities").classList.contains("active") || cur == null || e.target.matches("input, select")) return;
+    if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); go(1); }
+    if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); go(-1); }
+  });
+
+  async function open(filter) {
+    await load();
+    if (!all) return;
+    if (filter) {
+      cat = filter.cat || "All"; searchEl.value = filter.q || ""; yearEl.value = ""; limit = PAGE; render();
+      const hit = shown.find(a => (!filter.day || a.day === filter.day));
+      if (hit) { if (shown.indexOf(hit) >= limit) { limit = shown.indexOf(hit) + PAGE; render(); } showDetail(hit.i); listEl.querySelector(`.act-row[data-i="${hit.i}"]`)?.scrollIntoView({ block: "center" }); }
+    } else if (cur == null && shown.length) showDetail(shown[0].i);
+  }
+  return { open, load };
+})();
+document.querySelector('nav button[data-tab="activities"]').addEventListener("click", () => Acts.open());
+if (location.hash === "#activities") Acts.open();
+// Jump from a PR to the session it happened in
+document.getElementById("prTable").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-day]"); if (!tr) return;
+  document.querySelector('nav button[data-tab="activities"]').click();
+  Acts.open({ cat: "Gym", day: tr.dataset.day, q: tr.dataset.ex });
+});
 </script>
 </body>
 </html>
