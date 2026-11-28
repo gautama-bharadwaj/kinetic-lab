@@ -64,8 +64,8 @@ You need Python 3.11 or newer and a Strava account.
    and website will do. Set **Authorization Callback Domain** to `localhost`.
 2. **Install and add your keys:**
    ```bash
-   git clone https://github.com/gautama-bharadwaj/strava_analyzer.git
-   cd strava_analyzer
+   git clone https://github.com/gautama-bharadwaj/kinetic-lab.git
+   cd kinetic-lab
    python3 -m venv .venv && source .venv/bin/activate
    pip install .
    cp .env.example .env
