@@ -1,6 +1,6 @@
-# Strava Training Dashboard
+# Kinetic Lab
 
-A dashboard for everything you log on Strava: gym workouts, runs, hikes and
+Kinetic Lab is a dashboard for everything you log on Strava: gym workouts, runs, hikes and
 every other sport. It shows what you've improved, your streaks and personal
 records, and what to train next.
 

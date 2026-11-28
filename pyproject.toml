@@ -1,7 +1,7 @@
 [project]
 name = "stravadash"
 version = "0.1.0"
-description = "Personal dashboard for Strava runs, hikes and Hevy gym workouts"
+description = "Kinetic Lab: personal dashboard for Strava runs, hikes and Hevy gym workouts"
 requires-python = ">=3.11"
 dependencies = [
     "requests>=2.32",

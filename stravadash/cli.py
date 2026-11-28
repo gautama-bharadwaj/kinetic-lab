@@ -20,7 +20,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="stravadash", description="Personal Strava + Hevy dashboard")
+    parser = argparse.ArgumentParser(prog="stravadash", description="Kinetic Lab: personal Strava + Hevy dashboard")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_auth = sub.add_parser("auth", help="connect your Strava account (one time)")
@@ -114,7 +114,7 @@ def _serve(settings, port: int, demo: bool) -> int:
     elif not db_path.exists():
         print("No data yet. Run `stravadash auth` and `stravadash sync` first, or try `stravadash serve --demo`.")
         return 1
-    print(f"Dashboard running at http://localhost:{port}  (Ctrl+C to stop)")
+    print(f"Kinetic Lab running at http://localhost:{port}  (Ctrl+C to stop)")
     from stravadash.sports import load_goals
 
     goals = load_goals(settings.goals_path)

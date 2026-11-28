@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Training Dashboard">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kinetic Lab">
   <rect width="64" height="64" rx="15" fill="#2a78d6"/>
   <!-- rising trend -->
   <polyline points="12,34 24,25 34,30 50,15" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>

@@ -1,4 +1,4 @@
-name: Publish dashboard
+name: Publish Kinetic Lab
 
 # Syncs new Strava activities and publishes the dashboard to GitHub Pages.
 # Needs repository secrets STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET,

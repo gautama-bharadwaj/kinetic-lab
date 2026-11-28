@@ -1,4 +1,4 @@
-# Publishing your dashboard to GitHub Pages
+# Publishing Kinetic Lab to GitHub Pages
 
 `.github/workflows/publish.yml` runs once a day (and on demand from the
 Actions tab): it syncs new activities and publishes the static dashboard.
@@ -23,7 +23,7 @@ One-time setup:
 2. **Pages**: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 3. Optional: a repository *variable* `STRAVADASH_WEEKLY_TARGET` for your
    weekly gym goal (default 3).
-4. Merge to `main`, then Actions → **Publish dashboard** → **Run workflow**.
+4. Merge to `main`, then Actions → **Publish Kinetic Lab** → **Run workflow**.
    The first run does a full sync and takes about an hour because of
    Strava's rate limits; later runs take a minute or two.
 
