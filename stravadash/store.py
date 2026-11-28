@@ -52,6 +52,27 @@ CREATE TABLE IF NOT EXISTS gym_sets (
 );
 CREATE INDEX IF NOT EXISTS idx_gym_sets_exercise ON gym_sets(exercise);
 
+-- Per-mile and per-km splits and Strava's best efforts for runs. Only times,
+-- distances and elevation change are kept: no coordinates or stream indexes.
+CREATE TABLE IF NOT EXISTS run_splits (
+    activity_id       INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+    unit              TEXT NOT NULL,      -- 'mi' or 'km'
+    split             INTEGER NOT NULL,
+    distance_m        REAL,
+    moving_time_s     INTEGER,
+    elapsed_time_s    INTEGER,
+    elevation_diff_m  REAL,
+    PRIMARY KEY (activity_id, unit, split)
+);
+CREATE TABLE IF NOT EXISTS best_efforts (
+    activity_id     INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+    name            TEXT NOT NULL,
+    distance_m      REAL,
+    elapsed_time_s  INTEGER,
+    moving_time_s   INTEGER,
+    PRIMARY KEY (activity_id, name)
+);
+
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -127,6 +148,23 @@ class Store:
             "UPDATE activities SET description=?, calories=?, detail_fetched=1 WHERE id=?",
             (detail.get("description"), detail.get("calories"), detail["id"]),
         )
+        self.replace_run_detail(detail)
+
+    def replace_run_detail(self, detail: dict) -> None:
+        """Keep splits and best efforts (numbers only) from an activity's detail."""
+        aid = detail["id"]
+        if "splits_standard" in detail or "splits_metric" in detail:
+            self.conn.execute("DELETE FROM run_splits WHERE activity_id=?", (aid,))
+            rows = [(aid, unit, int(sp.get("split") or i + 1), sp.get("distance"), sp.get("moving_time"),
+                     sp.get("elapsed_time"), sp.get("elevation_difference"))
+                    for unit, key in (("mi", "splits_standard"), ("km", "splits_metric"))
+                    for i, sp in enumerate(detail.get(key) or [])]
+            self.conn.executemany("INSERT OR REPLACE INTO run_splits VALUES (?,?,?,?,?,?,?)", rows)
+        if "best_efforts" in detail:
+            self.conn.execute("DELETE FROM best_efforts WHERE activity_id=?", (aid,))
+            rows = [(aid, e.get("name"), e.get("distance"), e.get("elapsed_time"), e.get("moving_time"))
+                    for e in detail.get("best_efforts") or [] if e.get("name")]
+            self.conn.executemany("INSERT OR REPLACE INTO best_efforts VALUES (?,?,?,?,?)", rows)
 
     def latest_start_epoch(self) -> int | None:
         row = self.conn.execute("SELECT MAX(start_date) FROM activities").fetchone()
@@ -142,9 +180,11 @@ class Store:
         )
         return [r[0] for r in rows]
 
-    def activities_with_description(self):
+    def activities_with_description(self, exclude: set[str] = frozenset()):
+        q = ",".join("?" * len(exclude)) or "''"
         return self.conn.execute(
-            "SELECT id, description FROM activities WHERE description IS NOT NULL AND description != ''"
+            "SELECT id, description FROM activities WHERE description IS NOT NULL AND description != '' "
+            f"AND COALESCE(sport_type, '') NOT IN ({q})", sorted(exclude)
         ).fetchall()
 
     # --- gym sets -------------------------------------------------------

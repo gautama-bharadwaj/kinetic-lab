@@ -28,7 +28,8 @@ def export_site(db_path: Path, out: Path, public: bool = True, weekly_target: in
             units = analysis.Units.for_system(system, weight_unit)
             data["histories"] = {name: analysis.exercise_history(sets, name, units) for name in sorted(set(sets["exercise"]))}
             payload[system] = data
-        log = analysis.activity_log(analysis.load_activities(conn), sets, weight_unit, public)
+        log = analysis.activity_log(analysis.load_activities(conn), sets, weight_unit, public,
+                                    analysis.load_efforts(conn), analysis.load_splits(conn))
 
     out.mkdir(parents=True, exist_ok=True)
     app = Flask(__name__, template_folder=str(PACKAGE / "templates"))

@@ -19,15 +19,17 @@ workout description. No Hevy Pro subscription is needed.
 - **Gym:** lifetime totals, weekly volume, PRs per month, how much stronger
   you are on each lift since your first session, estimated one-rep max over
   time, working sets per muscle group, rep ranges and favourite training days.
-- **Running:** weekly and monthly distance, pace on every run, and your
-  fastest average pace over 1 mile, 5K, 10K and half marathon distances.
+- **Running:** weekly and monthly distance, pace on every run, and personal
+  records from 400 m to the marathon (from Strava's best efforts) with how each
+  one improved over time.
 - **Hiking:** elevation and distance per year, biggest climbs, and climbing
   speed (feet per hour) as an uphill fitness signal.
 - **Other sports:** cycling, skiing, swimming, tennis and anything else,
   broken down per sport.
 - **Activities:** every activity, filterable by type, year and exercise. Open
   a gym session to see every set, which lifts were PRs, and how each compares
-  to last time.
+  to last time. Open a run to see its splits, best efforts, cadence, stops and
+  how it ranks against runs of a similar distance.
 
 Switch between miles and kilometres in the top corner.
 
@@ -67,7 +69,8 @@ You need Python 3.11 or newer and a Strava account.
    ```
    `auth` opens Strava in your browser once. Tick "View data about your
    private activities" so gym workouts can be read. The first `sync` can take
-   a while if you have many gym sessions: Strava allows about 100 requests
+   a while if you have many gym sessions and runs (each needs one extra
+   request for its sets or splits): Strava allows about 100 requests
    every 15 minutes, and the sync pauses and resumes on its own. Later syncs
    only fetch what's new.
 4. **Open the dashboard:**
