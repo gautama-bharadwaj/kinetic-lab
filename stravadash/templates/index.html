@@ -350,7 +350,6 @@ function delta(p, invert = false) {
   const cls = p === 0 ? "flat" : good ? "up" : "down";
   return `<span class="delta ${cls}">${p > 0 ? "▲" : p < 0 ? "▼" : "•"} ${fmt(Math.abs(p), 1)}%</span>`;
 }
-const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 const kpi = (label, value, unit, extra = "") =>
   `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}${unit ? ` <small>${unit}</small>` : ""}</div>${extra}</div>`;
 
