@@ -142,6 +142,11 @@ def _export(settings, args) -> int:
     goals = load_goals(settings.goals_path)
     if not goals:
         print(f"No goals found at {settings.goals_path}; goal bars will be hidden.")
-    index = export_site(db_path, Path(args.out), public=not args.private, weekly_target=settings.weekly_target, goals=goals)
+    import os
+
+    # Set by GitHub Actions; enables the page's Refresh button for that repo.
+    repo = os.environ.get("GITHUB_REPOSITORY") or None
+    index = export_site(db_path, Path(args.out), public=not args.private, weekly_target=settings.weekly_target,
+                        goals=goals, repo=repo)
     print(f"Wrote {index} ({index.stat().st_size // 1024} KB). Open it in a browser or publish the folder.")
     return 0
