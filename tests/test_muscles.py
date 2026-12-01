@@ -14,3 +14,21 @@ from stravadash.muscles import muscle_group
 ])
 def test_gb_exercises(name, group):
     assert muscle_group(name) == group
+
+
+from stravadash.muscles import muscle_shares
+
+
+@pytest.mark.parametrize("name,shares", [
+    ("Bench Press (Barbell)", {"Chest": 1.0, "Triceps": 0.5, "Shoulders": 0.5}),
+    ("Close Grip Bench Press", {"Triceps": 1.0, "Chest": 0.5, "Shoulders": 0.5}),
+    ("Lat Pulldown (Cable)", {"Back": 1.0, "Biceps": 0.5}),
+    ("Straight Arm Pulldown (Cable)", {"Back": 1.0}),
+    ("Upright Row (Cable)", {"Shoulders": 1.0, "Traps": 0.5}),
+    ("Squat (Barbell)", {"Quads": 1.0, "Hamstrings & glutes": 0.5}),
+    ("Romanian Deadlift (Barbell)", {"Hamstrings & glutes": 1.0, "Back": 0.5}),
+    ("Hammer Curl (Dumbbell)", {"Biceps": 1.0}),
+    ("Rowing Machine", {"Cardio": 1.0}),
+])
+def test_muscle_shares(name, shares):
+    assert muscle_shares(name) == shares

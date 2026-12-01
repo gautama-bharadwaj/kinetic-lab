@@ -85,6 +85,16 @@ tbody tr.click { cursor: pointer; } tbody tr.click:hover, tbody tr.sel { backgro
 .bars .row { display: grid; grid-template-columns: 150px 1fr 48px; gap: 8px; align-items: center; font-size: 13px; }
 .bars .track { height: 10px; }
 .bars .fill { height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.mb td { vertical-align: middle; }
+.mb .mbbar { position: relative; height: 12px; min-width: 140px; background: var(--grid); border-radius: 3px; }
+.mb .mbbar .band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--good) 22%, transparent); }
+.mb .mbbar .fill { position: absolute; left: 0; top: 3px; height: 6px; border-radius: 0 3px 3px 0; background: var(--text-2); }
+.mb .mbbar .fill.low, .mb .mbbar .fill.none { background: var(--s2); } .mb .mbbar .fill.good { background: var(--good); } .mb .mbbar .fill.high { background: var(--s4); }
+.mb .st { font-size: 12px; font-weight: 600; } .mb .st.low, .mb .st.none { color: var(--warn-text); } .mb .st.good { color: var(--good-text); } .mb .st.high { color: var(--text-2); } .mb .st.opt { color: var(--text-3); font-weight: 500; }
+.mb .strip { display: inline-grid; grid-auto-flow: column; gap: 2px; vertical-align: middle; }
+.mb .strip i { width: 10px; height: 14px; border-radius: 2px; background: var(--heat0); }
+.mb tr.minor td:first-child { color: var(--text-2); }
+.mb-callout { font-size: 14px; margin: 0 0 10px; color: var(--text-2); } .mb-callout strong { color: var(--text); }
 input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; margin-bottom: 10px; }
 .bests { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .bests > div { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
@@ -241,10 +251,10 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
       <div class="card"><h2>Volume lifted per week</h2><p class="note" id="volNote"></p><div class="chart"><canvas id="volChart"></canvas></div></div>
       <div class="card"><h2>Personal records per month</h2><p class="note">Last 24 months · sessions where an exercise beat its best estimated 1RM</p><div class="chart"><canvas id="prChart"></canvas></div></div>
     </div>
-    <div class="grid two" style="margin-top:14px">
-      <div class="card"><h2>Working sets per muscle group</h2><p class="note">Last 4 weeks, warm-ups excluded</p><div class="bars" id="groupSets"></div></div>
-      <div class="card"><h2>Days since you trained…</h2><p class="note">Longest gap first</p><div class="bars" id="groupDays"></div></div>
-    </div>
+    <div class="card" style="margin-top:14px"><h2>Muscle balance</h2><p class="note">Working sets per week, average of the last 4 full weeks · shaded band is the target range · compound lifts add half a set to the muscles they also work (bench press: chest 1, triceps and shoulders ½)</p>
+      <div class="mb-callout" id="mbCallout"></div>
+      <div class="scroll"><table class="mb" id="muscleBalance"></table></div>
+      <div class="legend-row">Weekly sets vs target: <span class="sw" style="background:var(--heat0)"></span> none <span class="sw" style="background:var(--heat1)"></span> under half <span class="sw" style="background:var(--heat2)"></span> under <span class="sw" style="background:var(--heat3)"></span> on target <span class="sw" style="background:var(--heat4)"></span> above</div></div>
     <div class="grid wide-left" style="margin-top:14px">
       <div class="card"><h2>Exercises</h2><p class="note">Click a row to see its progress · 1RM est. (in your lifting unit) uses the Epley formula</p>
         <input type="search" id="exSearch" placeholder="Filter exercises">
@@ -476,11 +486,28 @@ function barsList(el, entries, unit, color = "--s1") {
     `<div class="row"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v / max) * 100}%;background:var(${color})"></div></div><span class="num" style="text-align:right">${fmt(v)}${unit}</span></div>`).join("")
     : `<div class="empty">No gym sets parsed yet.</div>`;
 }
+// Muscle balance: weekly sets per group against a target band
 (function () {
-  const sets = Object.entries(D.weekly.sets_by_group).map(([g, arr]) => [g, arr.slice(-4).reduce((a, b) => a + b, 0)])
-    .filter(([g, v]) => v > 0 && g !== "Other").sort((a, b) => b[1] - a[1]);
-  barsList(document.getElementById("groupSets"), sets, "");
-  barsList(document.getElementById("groupDays"), Object.entries(D.days_since_group).sort((a, b) => b[1] - a[1]), "d");
+  const mb = D.muscle_balance || { groups: [], weeks: [] }, rows = mb.groups;
+  const label = { none: "Not trained", low: "Under target", good: "On target", high: "Above target" };
+  const callout = document.getElementById("mbCallout"), table = document.getElementById("muscleBalance");
+  if (!rows.some(r => r.weekly.some(v => v > 0))) {
+    callout.textContent = ""; table.innerHTML = `<tbody><tr><td class="empty">No gym sets parsed yet.</td></tr></tbody>`; return;
+  }
+  const under = rows.filter(r => !r.minor && (r.status === "low" || r.status === "none"));
+  callout.innerHTML = under.length
+    ? `Under target lately: ${under.slice(0, 4).map(r => `<strong>${esc(r.group)}</strong> (${fmt(r.avg, 1)}/wk, aim ${r.target[0]}+)`).join(", ")}. A few extra sets for ${under.length > 1 ? "these" : "it"} this week will even things out.`
+    : `<strong>Every major group is at or above its target.</strong> Nicely balanced.`;
+  const scale = Math.max(24, ...rows.map(r => r.avg));
+  const pct = v => Math.min(100, (v / scale) * 100);
+  const lvl = (v, [lo, hi]) => v <= 0 ? 0 : v < lo / 2 ? 1 : v < lo ? 2 : v <= hi ? 3 : 4;
+  const days = d => d == null ? "never" : d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+  table.innerHTML = `<thead><tr><th>Muscle group</th><th class="num">Sets/wk</th><th>vs target</th><th></th><th class="num">This week</th><th>Last trained</th><th>Last ${mb.weeks.length} weeks</th></tr></thead><tbody>` +
+    rows.map(r => `<tr class="${r.minor ? "minor" : ""}"><td>${esc(r.group)}</td><td class="num">${fmt(r.avg, 1)}</td>
+      <td><div class="mbbar" title="Target ${r.target[0]}–${r.target[1]} sets a week"><div class="band" style="left:${pct(r.target[0])}%;width:${pct(r.target[1]) - pct(r.target[0])}%"></div><div class="fill ${r.status}" style="width:${pct(r.avg)}%"></div></div></td>
+      <td>${r.minor && r.status === "none" ? `<span class="st opt">Optional</span>` : `<span class="st ${r.status}">${label[r.status]}</span>`}</td>
+      <td class="num">${fmt(r.this_week, 1)}</td><td>${days(r.days_since)}</td>
+      <td><span class="strip">${r.weekly.map((v, i) => `<i style="background:var(--heat${lvl(v, r.target)})" title="Week of ${shortDate(mb.weeks[i])}: ${fmt(v, 1)} sets"></i>`).join("")}</span></td></tr>`).join("") + "</tbody>";
 })();
 
 let sortKey = "sessions", sortDir = -1, selected = null;

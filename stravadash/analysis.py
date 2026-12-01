@@ -15,7 +15,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from stravadash.muscles import muscle_group
+from stravadash.muscles import MINOR_GROUPS, WEEKLY_TARGETS, muscle_group, muscle_shares
 
 KG_TO_LB = 2.2046226218
 RUN_TYPES = {"Run", "TrailRun", "VirtualRun"}
@@ -265,6 +265,50 @@ def consistency(acts: pd.DataFrame, today: date, weekly_target: int) -> dict:
 def days_since_by_group(sets: pd.DataFrame, today: date) -> dict:
     last = sets.groupby("muscle_group")["day"].max()
     return {g: (today - d).days for g, d in last.sort_values().items() if g not in {"Other", "Cardio"}}
+
+
+def muscle_balance(sets: pd.DataFrame, today: date, weeks: int = 12) -> dict:
+    """Weekly working sets per muscle group, against a target range.
+
+    Every non-warm-up set counts (bodyweight and timed sets too). A compound
+    lift adds a full set to its main group and half a set to the muscles it
+    also works, e.g. bench press -> chest 1, triceps 0.5, shoulders 0.5. The
+    average uses the last 4 complete weeks so a half-done week doesn't drag it.
+    """
+    this_week = _week_start(today)
+    start = this_week - timedelta(weeks=weeks - 1)
+    week_index = [start + timedelta(weeks=i) for i in range(weeks)]
+    groups = list(WEEKLY_TARGETS)
+    grid = pd.DataFrame(0.0, index=week_index, columns=groups)
+    last_day: dict[str, date] = {}
+    if len(sets):
+        work = sets[(sets["set_type"] != "warmup")
+                    & ((sets["reps"].fillna(0) > 0) | (sets["duration_s"].fillna(0) > 0))]
+        shares = {ex: muscle_shares(ex) for ex in work["exercise"].unique()}
+        for (ex, day), n in work.groupby(["exercise", "day"]).size().items():
+            wk = _week_start(day)
+            for g, share in shares[ex].items():
+                if g not in grid.columns:
+                    continue
+                if wk >= start:
+                    grid.loc[wk, g] += n * share
+                if share == 1.0 and (g not in last_day or day > last_day[g]):
+                    last_day[g] = day
+    full = grid.loc[[w for w in week_index if w < this_week][-4:]]
+    rows = []
+    for g in groups:
+        low, high = WEEKLY_TARGETS[g]
+        avg = float(full[g].mean()) if len(full) else 0.0
+        status = "none" if avg == 0 else "low" if avg < low else "high" if avg > high else "good"
+        rows.append({
+            "group": g, "minor": g in MINOR_GROUPS, "avg": round(avg, 1), "this_week": round(float(grid.loc[this_week, g]), 1),
+            "target": [low, high], "status": status, "gap": round(max(low - avg, 0), 1),
+            "days_since": (today - last_day[g]).days if g in last_day else None,
+            "weekly": [round(float(v), 1) for v in grid[g]],
+        })
+    # Most under target first (by share of the floor missed), then the rest by volume.
+    rows.sort(key=lambda r: (r["minor"] and r["status"] == "none", -(r["gap"] / r["target"][0]), -r["avg"]))
+    return {"weeks": [str(w) for w in week_index], "groups": rows}
 
 
 # --- runs & hikes --------------------------------------------------------------
@@ -707,6 +751,12 @@ def highlights(data: dict, units: Units) -> list[dict]:
         out.append({"kind": "win", "text": f"{c['current_streak_weeks']}-week streak of hitting your target (best: {c['longest_streak_weeks']})."})
     if c["days_since_gym"] is not None and c["days_since_gym"] >= 4:
         out.append({"kind": "nudge", "text": f"{c['days_since_gym']} days since your last gym session."})
+    under = [r for r in data["muscle_balance"]["groups"] if not r["minor"] and r["status"] in ("low", "none")]
+    if under:
+        r = under[0]
+        out.append({"kind": "nudge", "text": f"{r['group']} is under target: {r['avg']:g} sets a week lately, aim for {r['target'][0]}+."})
+    elif any(r["status"] != "none" for r in data["muscle_balance"]["groups"]):
+        out.append({"kind": "win", "text": "Every major muscle group hit its weekly set target over the last 4 weeks."})
     for g, days in data["days_since_group"].items():
         if 10 <= days <= 60:
             out.append({"kind": "nudge", "text": f"{days} days since you trained {g.lower()}."})
@@ -781,6 +831,7 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
         "exercises": exercise_table(sets, units, today),
         "recent_prs": personal_records(sets, units, today - timedelta(days=30)),
         "days_since_group": days_since_by_group(sets, today) if len(sets) else {},
+        "muscle_balance": muscle_balance(sets, today),
         "runs": run_stats(acts, units, today),
         "hikes": hike_stats(acts, units),
         "other": other_sports(acts, units),
