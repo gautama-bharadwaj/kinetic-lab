@@ -291,6 +291,27 @@ def test_no_weekly_plan(demo):
     assert demo["plan"] is None
 
 
+def test_muscle_balance(tmp_path):
+    store = Store(tmp_path / "db.sqlite")
+    bench = "Bench Press (Barbell)\nSet 1: 95 lbs x 10 [Warm-up]\n" + "".join(f"Set {i}: 135 lbs x 8\n" for i in range(2, 6))
+    with store.transaction():
+        # four full weeks before TODAY's week (Mon Nov 9): 4 bench sets + 3 pull-ups each
+        for i, day in enumerate(["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02"]):
+            gym(store, 10 + i, day, bench + "\nPull Up\nSet 1: 10 reps\nSet 2: 8 reps\nSet 3: 8 reps\n")
+        gym(store, 20, "2026-11-10", "Squat (Barbell)\nSet 1: 185 lbs x 5\nSet 2: 185 lbs x 5\n")
+    mb = analysis.build(store.conn, today=TODAY)["muscle_balance"]
+    rows = {r["group"]: r for r in mb["groups"]}
+    assert len(mb["weeks"]) == 12 and mb["weeks"][-1] == "2026-11-09"
+    assert rows["Chest"]["avg"] == 4 and rows["Chest"]["status"] == "low"  # warm-up not counted
+    assert rows["Triceps"]["avg"] == 2 and rows["Shoulders"]["avg"] == 2  # half sets from bench
+    assert rows["Back"]["avg"] == 3 and rows["Biceps"]["avg"] == 1.5  # bodyweight sets count
+    assert rows["Quads"]["avg"] == 0 and rows["Quads"]["this_week"] == 2  # this week isn't in the average
+    assert rows["Hamstrings & glutes"]["this_week"] == 1 and rows["Hamstrings & glutes"]["days_since"] is None
+    assert rows["Chest"]["days_since"] == 9 and rows["Quads"]["days_since"] == 1
+    assert mb["groups"][-1]["minor"]  # untrained minor groups sort last
+    assert any("under target" in h["text"] for h in analysis.build(store.conn, today=TODAY)["highlights"])
+
+
 def test_lift_board_and_pr_flags(tmp_path):
     store = Store(tmp_path / "db.sqlite")
     with store.transaction():

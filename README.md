@@ -18,7 +18,8 @@ workout description. No Hevy Pro subscription is needed.
   table.
 - **Gym:** lifetime totals, weekly volume, PRs per month, how much stronger
   you are on each lift since your first session, estimated one-rep max over
-  time, working sets per muscle group, rep ranges and favourite training days.
+  time, muscle balance (weekly sets per muscle group against a
+  target range, with under-trained groups called out), rep ranges and favourite training days.
 - **Running, Hiking and Cycling** share one layout: this week / this year /
   all time, weekly streak, your goal, this year vs past years, weekly and
   monthly volume (switch between activities, distance, climb and time), a
