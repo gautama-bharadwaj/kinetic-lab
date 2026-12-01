@@ -3,6 +3,13 @@
 # Keys: gym, run, hike, ride, tennis, or any Strava sport type such as "Swim".
 # Delete a line to drop that goal.
 
+# [weekly] is your weekly plan. A week (Monday to Sunday) counts towards your
+# streak only when every line here is hit, so "gym = 3, run = 1" means three gym
+# sessions and a run. The gym number also sets the target line on the weekly chart.
+[weekly]
+gym = 3
+run = 1
+
 [yearly]
 gym = 180
 run = 30
