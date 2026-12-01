@@ -25,13 +25,13 @@ EVEREST_M = 8848.86
 # --- goals ----------------------------------------------------------------------
 
 def load_goals(path: Path | str | None) -> dict:
-    """Read goals.toml: [yearly] and [monthly] tables of activity counts per sport."""
+    """Read goals.toml: [weekly], [yearly] and [monthly] tables of activity counts per sport."""
     if not path or not Path(path).exists():
         return {}
     with open(path, "rb") as f:
         raw = tomllib.load(f)
     return {period: {str(k): int(v) for k, v in (raw.get(period) or {}).items() if int(v) > 0}
-            for period in ("yearly", "monthly")}
+            for period in ("weekly", "yearly", "monthly")}
 
 
 def _types_for(key: str) -> set[str]:
@@ -78,6 +78,70 @@ def goal_progress(acts: pd.DataFrame, goals: dict, today: date) -> list[dict]:
                                "hit_12": sum(n >= mt for n in hist[:-1])}
         out.append(item)
     return out
+
+
+NOUNS = {"gym": ("gym session", "gym sessions"), "run": ("run", "runs"), "hike": ("hike", "hikes"),
+         "ride": ("ride", "rides"), "tennis": ("tennis session", "tennis sessions")}
+
+
+def _noun(key: str, n: int) -> str:
+    one, many = NOUNS.get(key, (f"{sport_label(key).lower()} session", f"{sport_label(key).lower()} sessions"))
+    return f"{n} {one if n == 1 else many}"
+
+
+def _join(parts: list[str]) -> str:
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def weekly_plan(acts: pd.DataFrame, weekly: dict, today: date, history: int = 12) -> dict | None:
+    """The [weekly] goals as one plan: this week's progress and the streak of weeks where every target was hit.
+
+    Weeks run Monday to Sunday. The current week joins the streak once it's done;
+    until then the streak still stands on the weeks before it.
+    """
+    if not weekly:
+        return None
+    this_wk = _week_start(today)
+    counts: dict[str, dict] = {}
+    for key in weekly:
+        a = acts[acts["sport_type"].isin(_types_for(key))]
+        counts[key] = pd.Series([_week_start(d) for d in a["day"]], dtype=object).value_counts().to_dict()
+
+    def hit(wk) -> bool:
+        return all(counts[k].get(wk, 0) >= t for k, t in weekly.items())
+
+    prev = 0
+    wk = this_wk - timedelta(weeks=1)
+    while hit(wk):
+        prev += 1
+        wk -= timedelta(weeks=1)
+    done = hit(this_wk)
+    current = prev + done
+
+    first = min((w for c in counts.values() for w in c), default=this_wk)
+    longest = run = 0
+    wk = first
+    while wk <= this_wk:
+        run = run + 1 if hit(wk) else 0
+        longest = max(longest, run)
+        wk += timedelta(weeks=1)
+
+    items = [{"key": k, "label": GOAL_LABELS.get(k, sport_label(k)), "target": t,
+              "done": int(counts[k].get(this_wk, 0))} for k, t in weekly.items()]
+    todo = [_noun(i["key"], i["target"] - i["done"]) for i in items if i["done"] < i["target"]]
+    weeks = [this_wk - timedelta(weeks=i) for i in range(history - 1, -1, -1)]
+    return {
+        "items": items,
+        "week_start": str(this_wk),
+        "days_left": 7 - today.weekday(),  # today included
+        "done": done,
+        "todo": _join(todo) if todo else "",
+        "streak": current,
+        "streak_before": prev,  # what's at stake this week
+        "longest": longest,
+        "hit_weeks": sum(hit(w) for w in weeks[:-1]),
+        "history": [{"week": str(w), "hit": hit(w), "counts": {k: int(counts[k].get(w, 0)) for k in weekly}} for w in weeks],
+    }
 
 
 # --- the shared sport block ----------------------------------------------------------------

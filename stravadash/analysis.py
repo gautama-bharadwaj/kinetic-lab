@@ -688,7 +688,8 @@ def yearly_summary(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, today: 
     return out
 
 
-def all_time_bests(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, longest_streak: int) -> list[dict]:
+def all_time_bests(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, longest_streak: int,
+                   streak_when: str = "hitting your target") -> list[dict]:
     """Records worth chasing: best week and month in the gym, biggest volume week, longest run, biggest climb."""
     out: list[dict] = []
     gym = acts[acts["sport_type"].isin(GYM_TYPES)].copy()
@@ -701,7 +702,7 @@ def all_time_bests(acts: pd.DataFrame, sets: pd.DataFrame, units: Units, longest
         mo = gym.groupby("month").size()
         best_mo = mo[mo == mo.max()].index.max()
         out.append({"label": "Most gym sessions in a month", "value": int(mo.max()), "unit": "sessions", "when": best_mo})
-        out.append({"label": "Longest weekly streak", "value": int(longest_streak), "unit": "weeks", "when": "hitting your target"})
+        out.append({"label": "Longest weekly streak", "value": int(longest_streak), "unit": "weeks", "when": streak_when})
     ws = _working_sets(sets, units)
     if len(ws):
         ws["week"] = ws["day"].map(_week_start)
@@ -804,13 +805,22 @@ def highlights(data: dict, units: Units) -> list[dict]:
         days = month_todo[0]["monthly"]["days_left"]
         need = ", ".join(f"{g['monthly']['left']} more {g['label'].lower()}" for g in month_todo)
         out.append({"kind": "nudge", "text": f"To hit this month's goals: {need} ({days} day{'s' if days != 1 else ''} left)."})
-    c = data["consistency"]
-    if c["this_week"] >= c["weekly_target"]:
+    c, plan = data["consistency"], data.get("plan")
+    if plan:
+        if plan["done"]:
+            out.append({"kind": "win", "text": f"Weekly goals done. That's {plan['streak']} week{'s' if plan['streak'] != 1 else ''} in a row."})
+        else:
+            days = f"{plan['days_left']} day{'s' if plan['days_left'] != 1 else ''} left"
+            lead = f"Keep your {plan['streak_before']}-week streak going" if plan["streak_before"] else "To hit this week's goals"
+            out.append({"kind": "nudge", "text": f"{lead}: {plan['todo']} to go ({days})."})
+        if plan["streak"] and plan["streak"] == plan["longest"] and plan["streak"] >= 3:
+            out.append({"kind": "win", "text": f"{plan['streak']} weeks in a row is your longest streak yet."})
+    elif c["this_week"] >= c["weekly_target"]:
         out.append({"kind": "win", "text": f"Weekly goal hit: {c['this_week']} gym sessions this week."})
     else:
         left = c["weekly_target"] - c["this_week"]
         out.append({"kind": "nudge", "text": f"{c['this_week']} of {c['weekly_target']} gym sessions this week. {left} to go."})
-    if c["current_streak_weeks"] >= 2:
+    if not plan and c["current_streak_weeks"] >= 2:
         out.append({"kind": "win", "text": f"{c['current_streak_weeks']}-week streak of hitting your target (best: {c['longest_streak_weeks']})."})
     if c["days_since_gym"] is not None and c["days_since_gym"] >= 4:
         out.append({"kind": "nudge", "text": f"{c['days_since_gym']} days since your last gym session."})
@@ -878,6 +888,9 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
           weekly_target: int = 3, weeks: int = 26, goals: dict | None = None) -> dict:
     from stravadash import sports
     today = today or date.today()
+    weekly_goals = (goals or {}).get("weekly", {})
+    if weekly_goals.get("gym"):
+        weekly_target = weekly_goals["gym"]  # one gym target for the whole dashboard
     acts = load_activities(conn)
     sets = load_sets(conn)
     units = Units.for_system(system, detect_weight_unit(sets))
@@ -904,7 +917,11 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
     data["strength_gains"] = strength_gains(data["exercises"])
     data["lifts"] = lift_board(sets, units, today)
     data["years"] = yearly_summary(acts, sets, units, today)
-    data["bests"] = all_time_bests(acts, sets, units, data["consistency"]["longest_streak_weeks"])
+    data["plan"] = sports.weekly_plan(acts, weekly_goals, today)
+    if data["plan"]:
+        data["bests"] = all_time_bests(acts, sets, units, data["plan"]["longest"], "hitting every weekly goal")
+    else:
+        data["bests"] = all_time_bests(acts, sets, units, data["consistency"]["longest_streak_weeks"])
     data["monthly_hours"] = monthly_hours(acts, today)
     data["runs"].update(run_extras(acts, units, today, weeks) if data["runs"]["count"] else {})
     if data["runs"]["count"]:

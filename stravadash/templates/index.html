@@ -176,6 +176,27 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 .gmonths span { font-size: 11px; text-align: center; border-radius: 4px; padding: 2px 0; background: var(--grid); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .gmonths span.hit { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good-text); font-weight: 650; }
 .gmonths span.cur { outline: 1px dashed var(--text-3); }
+.plan { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.plan .streak { border-right: 1px solid var(--border); padding-right: 16px; }
+.plan .streak .big { font-size: 44px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.plan .streak .big small { font-size: 15px; font-weight: 600; color: var(--text-2); margin-left: 6px; }
+.plan .streak .best { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+.plan .status { font-size: 14px; margin: 0 0 10px; }
+.prow { display: grid; grid-template-columns: 90px auto auto; justify-content: start; gap: 14px; align-items: center; margin: 6px 0; font-size: 13px; }
+.prow .pl { font-weight: 650; }
+.prow .pn { font-variant-numeric: tabular-nums; color: var(--text-2); }
+.pips { display: flex; gap: 5px; flex-wrap: wrap; }
+.pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--s1); display: inline-block; }
+.pips i.on { background: var(--s1); }
+.pips i.extra { border-color: var(--good); background: var(--good); }
+.pweeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 12px; }
+.pweeks span { height: 10px; border-radius: 3px; background: var(--grid); }
+.pweeks span.hit { background: var(--good); }
+.pweeks span.cur { outline: 1px dashed var(--text-3); outline-offset: 1px; }
+@media (max-width: 560px) {
+  .plan { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .plan .streak { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+}
 .empty { color: var(--text-3); padding: 24px 0; text-align: center; }
 .tools { display: flex; align-items: center; gap: 8px; }
 .rbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
@@ -244,6 +265,7 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 </header>
 <main>
   <section class="tab active" id="overview">
+    <div class="card" style="margin-bottom:14px" id="planCard" hidden><h2>This week</h2><p class="note" id="planNote"></p><div class="plan" id="plan"></div></div>
     <div class="grid kpis" id="kpis"></div>
     <div class="card" style="margin-top:14px" id="goalsCard"><h2>Goals</h2><p class="note" id="goalsNote"></p><div class="goals" id="goals"></div></div>
     <div class="grid two" style="margin-top:14px">
@@ -331,13 +353,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const hms = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(Math.round(t % 60)).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`; };
 const shortDate = s => new Date(s + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 function delta(p, invert = false) {
   if (p == null) return `<span class="delta flat">no data last year</span>`;
   const good = invert ? p < 0 : p > 0;
   const cls = p === 0 ? "flat" : good ? "up" : "down";
   return `<span class="delta ${cls}">${p > 0 ? "▲" : p < 0 ? "▼" : "•"} ${fmt(Math.abs(p), 1)}%</span>`;
 }
-const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 const kpi = (label, value, unit, extra = "") =>
   `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}${unit ? ` <small>${unit}</small>` : ""}</div>${extra}</div>`;
 
@@ -399,14 +421,39 @@ const axes = (yTitle, extra = {}) => ({
 
 // ---------- Overview ----------
 const c = D.consistency, y = D.compare.year;
+const P = D.plan;
 document.getElementById("kpis").innerHTML = [
-  kpi("Gym this week", `${c.this_week}<small> / ${c.weekly_target}</small>`, "", c.this_week >= c.weekly_target ? `<span class="delta up">✓ target hit</span>` : `<span class="delta flat">${c.weekly_target - c.this_week} to go</span>`),
-  kpi("Weekly streak", c.current_streak_weeks, c.current_streak_weeks === 1 ? "week" : "weeks", `<span class="delta flat">best ${c.longest_streak_weeks}</span>`),
+  ...(P ? [] : [kpi("Gym this week", `${c.this_week}<small> / ${c.weekly_target}</small>`, "", c.this_week >= c.weekly_target ? `<span class="delta up">✓ target hit</span>` : `<span class="delta flat">${c.weekly_target - c.this_week} to go</span>`),
+  kpi("Weekly streak", c.current_streak_weeks, c.current_streak_weeks === 1 ? "week" : "weeks", `<span class="delta flat">best ${c.longest_streak_weeks}</span>`)]),
   kpi("Since last gym day", c.days_since_gym ?? "–", c.days_since_gym === 1 ? "day" : "days"),
   kpi("Gym sessions this year", fmt(y.current.gym_sessions), "", delta(y.change_pct.gym_sessions)),
   kpi(`Run distance this year`, fmt(y.current.run_dist, 1), U.distance, delta(y.change_pct.run_dist)),
   kpi(`Hiking climb this year`, fmt(y.current.hike_elev), U.elevation, delta(y.change_pct.hike_elev)),
 ].join("");
+
+// Weekly plan: streak of weeks where every [weekly] goal was hit
+if (P) {
+  document.getElementById("planCard").hidden = false;
+  const days = P.days_left === 1 ? "today is the last day" : `${P.days_left} days left`;
+  document.getElementById("planNote").textContent = `Week of ${shortDate(P.week_start)} · ${days} · set in goals.toml`;
+  const pips = it => Array.from({ length: Math.max(it.target, it.done) }, (_, i) =>
+    `<i class="${i < it.done ? (i < it.target ? "on" : "extra") : ""}"></i>`).join("");
+  const status = P.done
+    ? `<span class="up">✓ Week done.</span> ${P.streak === 1 ? "A new streak starts here." : `That's ${P.streak} weeks in a row.`}`
+    : P.streak_before
+      ? `<strong>${esc(P.todo)}</strong> to go to make it ${P.streak_before + 1} weeks in a row.`
+      : `<strong>${esc(P.todo)}</strong> to go to start a new streak.`;
+  const weekTip = w => `Week of ${shortDate(w.week)}: ` + P.items.map(it => `${w.counts[it.key]}/${it.target} ${it.label.toLowerCase()}`).join(", ") + (w.hit ? " ✓" : "");
+  document.getElementById("plan").innerHTML = `
+    <div class="streak"><div class="big">${P.streak}<small>week${P.streak === 1 ? "" : "s"}</small></div>
+      <div class="gs">${P.streak ? "in a row, every goal hit" : "no streak yet"}</div>
+      <div class="best">Best ${plural(P.longest, "week")} · goals hit in ${P.hit_weeks} of the last ${P.history.length - 1} weeks</div></div>
+    <div><p class="status">${status}</p>
+      ${P.items.map(it => `<div class="prow"><span class="pl">${esc(it.label)}</span><span class="pips" aria-label="${it.done} of ${it.target}">${pips(it)}</span>
+        <span class="pn">${it.done} / ${it.target}${it.done >= it.target ? ` <span class="up">✓</span>` : ""}</span></div>`).join("")}
+      <div class="gs" style="margin-top:12px">Last ${P.history.length} weeks</div><div class="pweeks" style="margin-top:4px" aria-label="Last ${P.history.length} weeks">${P.history.map((w, i) =>
+        `<span class="${w.hit ? "hit" : ""} ${i === P.history.length - 1 ? "cur" : ""}" title="${esc(weekTip(w))}"></span>`).join("")}</div></div>`;
+}
 
 document.getElementById("highlights").innerHTML = D.highlights.length
   ? D.highlights.map(h => `<li class="${h.kind}"><span class="ic" aria-label="${h.kind}">${h.kind === "win" ? "✓" : "!"}</span><span>${esc(h.text)}</span></li>`).join("")

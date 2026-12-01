@@ -12,7 +12,7 @@ workout description. No Hevy Pro subscription is needed.
 
 ## What you get
 
-- **Overview:** weekly gym goal and streak, wins and nudges ("New PR on Squat",
+- **Overview:** this week's plan and your streak of weeks hitting it, wins and nudges ("New PR on Squat",
   "9 days since you trained legs"), a year of active days, this year vs last
   year, all-time bests to chase, hours per month by sport, and a year-by-year
   table.
@@ -38,10 +38,14 @@ Switch between miles and kilometres in the top corner.
 
 ### Goals
 
-Edit [`goals.toml`](goals.toml) to set yearly and monthly targets, counted in
-activities (gym sessions, runs, hikes, rides, tennis or any Strava sport type).
-Strava's API doesn't share the goals you set in the app, so they live here.
-Progress shows on the Overview and on each sport's tab.
+Edit [`goals.toml`](goals.toml) to set weekly, yearly and monthly targets,
+counted in activities (gym sessions, runs, hikes, rides, tennis or any Strava
+sport type). Strava's API doesn't share the goals you set in the app, so they
+live here. Progress shows on the Overview and on each sport's tab.
+
+The `[weekly]` table is your weekly plan, for example 3 gym sessions and 1 run.
+The top of the Overview shows how far through this week's plan you are and your
+streak: weeks in a row (Monday to Sunday) where you hit every line of it.
 
 | Gym | Activities |
 | --- | --- |

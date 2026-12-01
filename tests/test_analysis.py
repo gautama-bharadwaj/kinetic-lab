@@ -220,7 +220,7 @@ def test_goals_and_sport_blocks(tmp_path):
     goals_file = tmp_path / "goals.toml"
     goals_file.write_text("[yearly]\ngym = 100\nride = 10\n\n[monthly]\ngym = 2\nride = 1\nTennis = 1\n")
     goals = sports.load_goals(goals_file)
-    assert goals == {"yearly": {"gym": 100, "ride": 10}, "monthly": {"gym": 2, "ride": 1, "Tennis": 1}}
+    assert goals == {"weekly": {}, "yearly": {"gym": 100, "ride": 10}, "monthly": {"gym": 2, "ride": 1, "Tennis": 1}}
     store = Store(tmp_path / "db.sqlite")
     with store.transaction():
         gym(store, 1, "2026-11-02", "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
@@ -249,6 +249,46 @@ def test_goals_and_sport_blocks(tmp_path):
     assert sum(ride["patterns"]["weekday"]) == 4
     assert "Cycling" not in {s["label"] for s in data["other"]["sports"]}
     assert data["sports"]["gym"]["count"] == 3 and data["sports"]["hike"] == {"count": 0}
+
+
+def test_weekly_plan_streak(tmp_path):
+    from stravadash import sports
+    goals_file = tmp_path / "goals.toml"
+    goals_file.write_text("[weekly]\ngym = 2\nrun = 1\n")
+    goals = sports.load_goals(goals_file)
+    store = Store(tmp_path / "db.sqlite")
+
+    def run(i, day):
+        store.upsert_summary({"id": i, "name": "Run", "sport_type": "Run", "start_date": f"{day}T07:00:00Z",
+                              "start_date_local": f"{day}T07:00:00Z", "distance": 5000, "moving_time": 1500,
+                              "total_elevation_gain": 10})
+
+    with store.transaction():
+        # Oct 13 week: hit. Oct 20 week: gym only (miss). Oct 27, Nov 3: hit. This week (Nov 10): 1 gym so far.
+        for i, d in enumerate(["2026-10-13", "2026-10-15", "2026-10-21", "2026-10-23", "2026-10-27", "2026-10-30",
+                               "2026-11-03", "2026-11-04", "2026-11-10"], 1):
+            gym(store, i, d, "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
+        for i, d in enumerate(["2026-10-14", "2026-10-29", "2026-11-08"], 50):
+            run(i, d)
+    data = analysis.build(store.conn, today=TODAY, goals=goals)
+    p = data["plan"]
+    assert p["done"] is False and p["streak"] == 2 and p["streak_before"] == 2 and p["longest"] == 2
+    assert {i["key"]: (i["done"], i["target"]) for i in p["items"]} == {"gym": (1, 2), "run": (0, 1)}
+    assert p["todo"] == "1 gym session and 1 run" and p["days_left"] == 5
+    assert [w["hit"] for w in p["history"][-5:]] == [True, False, True, True, False]
+    assert data["consistency"]["weekly_target"] == 2  # the weekly gym goal drives the gym chart too
+    assert any("Keep your 2-week streak going: 1 gym session and 1 run to go" in h["text"] for h in data["highlights"])
+    assert any(b["label"] == "Longest weekly streak" and b["value"] == 2 for b in data["bests"])
+
+    with store.transaction():
+        gym(store, 99, "2026-11-11", "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
+        run(98, "2026-11-11")
+    p = analysis.build(store.conn, today=TODAY, goals=goals)["plan"]
+    assert p["done"] is True and p["streak"] == 3 and p["longest"] == 3 and p["todo"] == ""
+
+
+def test_no_weekly_plan(demo):
+    assert demo["plan"] is None
 
 
 def test_muscle_balance(tmp_path):
