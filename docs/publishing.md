@@ -27,5 +27,24 @@ One-time setup:
    The first run does a full sync and takes about an hour because of
    Strava's rate limits; later runs take a minute or two.
 
+## Refreshing on demand
+
+The **Refresh** button at the top of the published page runs the same
+workflow right away, so new activities show up in 2 to 4 minutes instead of
+waiting for the daily run. It shows each stage (syncing, building,
+publishing) and says when the new page is live.
+
+- Without setup, it opens the workflow on GitHub, where you press
+  **Run workflow** (only you can), and the page waits for the new build.
+- For one-click refresh, open *Set up one-click refresh* in the dialog and
+  paste a **fine-grained token** limited to this repository with
+  **Actions: Read and write** and nothing else. The token is stored only in
+  that browser's local storage and is sent only to `api.github.com`; the
+  published site never contains it. Anyone holding it could only run or
+  cancel this repo's workflows (or clear its Actions cache, which costs one
+  long re-sync), so set an expiry and use *Forget token* on shared devices.
+
+Visitors see the button too, but without your token they cannot start a run.
+
 GitHub pauses scheduled workflows on public repos after 60 days without a
 commit; it emails you first and one click in the Actions tab re-enables it.

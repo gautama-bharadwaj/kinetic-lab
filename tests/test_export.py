@@ -60,3 +60,22 @@ def test_refresh_token_from_env(tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "_exchange", fake_exchange)
     assert auth.get_access_token(settings) == "new"
     assert calls == {"grant_type": "refresh_token", "refresh_token": "rt"}
+
+
+def test_export_build_info(tmp_path):
+    db = tmp_path / "db.sqlite"
+    populate(Store(db), today=TODAY)
+    html = export_site(db, tmp_path / "site", today=TODAY, repo="me/kinetic-lab").read_text()
+    payload = json.loads(re.search(r"const DATA = (\{.*?\});\n", html, re.S).group(1))
+    build = payload["build"]
+    assert build["repo"] == "me/kinetic-lab" and build["workflow"] == "publish.yml"
+    assert json.loads((tmp_path / "site" / "build.json").read_text()) == {"built_at": build["built_at"]}
+
+
+def test_refresh_button_targets_existing_workflow():
+    from pathlib import Path
+
+    from stravadash.export import WORKFLOW
+
+    workflow = Path(__file__).parent.parent / ".github" / "workflows" / WORKFLOW
+    assert "workflow_dispatch" in workflow.read_text()

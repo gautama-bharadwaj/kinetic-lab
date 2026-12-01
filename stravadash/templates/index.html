@@ -167,6 +167,31 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 .gmonths span.hit { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good-text); font-weight: 650; }
 .gmonths span.cur { outline: 1px dashed var(--text-3); }
 .empty { color: var(--text-3); padding: 24px 0; text-align: center; }
+.tools { display: flex; align-items: center; gap: 8px; }
+.rbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.rbtn:hover { color: var(--text); }
+.rbtn svg { width: 14px; height: 14px; }
+.rbtn.busy svg { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+dialog#refresh { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 18px;
+  width: min(440px, calc(100vw - 32px)); }
+dialog#refresh::backdrop { background: rgb(0 0 0 / .35); }
+dialog#refresh h2 { font-size: 16px; margin: 0 0 6px; }
+dialog#refresh p, dialog#refresh li { font-size: 13px; color: var(--text-2); margin: 6px 0; }
+dialog#refresh ol { padding-left: 20px; margin: 6px 0; }
+dialog#refresh a { color: var(--s1); }
+dialog#refresh .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+dialog#refresh .acts button, dialog#refresh .acts a.primary { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
+dialog#refresh .acts .primary { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 600; }
+dialog#refresh input[type=password] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+dialog#refresh details { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.rstat { display: flex; gap: 10px; align-items: baseline; font-size: 14px; margin: 10px 0 4px; }
+.rstat .t { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; margin-left: auto; }
+.rstat.ok { color: var(--good-text); } .rstat.err { color: var(--bad-text); }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--text-3); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; }
 @media (max-width: 520px) { .bars .row { grid-template-columns: 110px 1fr 40px; } .kpi .value { font-size: 24px; } }
 </style>
@@ -174,7 +199,10 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 <body>
 <header>
   <div class="toprow"><h1 class="brand"><img src="static/logo.svg" alt="" width="32" height="32">Kinetic Lab</h1>
-    <div class="seg" role="group" aria-label="Distance units"><button data-u="imperial">mi</button><button data-u="metric">km</button></div></div>
+    <div class="tools">
+      <button class="rbtn" id="refreshBtn" hidden title="Fetch new activities from Strava now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Refresh</span></button>
+      <div class="seg" role="group" aria-label="Distance units"><button data-u="imperial">mi</button><button data-u="metric">km</button></div>
+    </div></div>
   <div class="sub" id="subtitle"></div>
   <nav role="tablist">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
@@ -255,6 +283,7 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
   </section>
 </main>
 <div id="tip"></div>
+<dialog id="refresh" aria-labelledby="refreshTitle"><h2 id="refreshTitle">Refresh data</h2><div id="refreshBody"></div></dialog>
 <script>
 // Served by `stravadash serve`, DATA is one dataset and exercise history comes from the API.
 // A static export (`stravadash export`) embeds both unit systems plus every exercise history.
@@ -299,8 +328,17 @@ const kpi = (label, value, unit, extra = "") =>
     };
   });
 })();
+function updatedLabel() {
+  const t = DATA.build?.built_at ? new Date(DATA.build.built_at) : null;
+  if (!t || isNaN(t)) return D.today;
+  const mins = Math.round((Date.now() - t) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  if (mins < 24 * 60) return `${Math.round(mins / 60)} h ago`;
+  return t.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 document.getElementById("subtitle").textContent =
-  `${fmt(D.totals.activities)} activities since ${D.totals.first_day ?? "–"} · updated ${D.today}${D.public ? " · activity names hidden" : ""}`;
+  `${fmt(D.totals.activities)} activities since ${D.totals.first_day ?? "–"} · updated ${updatedLabel()}${D.public ? " · activity names hidden" : ""}`;
 
 // Tabs
 const charts = {};
@@ -1067,6 +1105,153 @@ document.getElementById("prTable").addEventListener("click", e => {
   document.querySelector('nav button[data-tab="activities"]').click();
   Acts.open({ cat: "Gym", day: tr.dataset.day, q: tr.dataset.ex });
 });
+
+// Refresh: runs the publish workflow (Strava sync + rebuild) on demand, then waits for the new page.
+// One-click mode uses a fine-grained GitHub token that stays in this browser's localStorage and is
+// only ever sent to api.github.com. Without a token the button links to the workflow on GitHub.
+(function () {
+  const B = DATA.build;
+  if (!STATIC || !B?.repo) return;
+  const btn = document.getElementById("refreshBtn"), dlg = document.getElementById("refresh"), body = document.getElementById("refreshBody");
+  const API = `https://api.github.com/repos/${B.repo}/actions`;
+  const workflowUrl = `https://github.com/${B.repo}/actions/workflows/${B.workflow}`;
+  const owner = B.repo.split("/")[0];
+  const tokenUrl = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({
+    name: "Kinetic Lab refresh", description: `Lets the Kinetic Lab page run ${B.workflow} in ${B.repo}`,
+    target_name: owner, expires_in: "365", actions: "write" });
+  const KEY = "refreshToken";
+  const getToken = () => { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } };
+  const setToken = t => { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) {} };
+  let job = null;  // { started, phase, cls, runUrl, timer }
+  btn.hidden = false;
+  btn.onclick = () => { job ? showJob() : showIdle(); dlg.showModal(); };
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+  const gh = (path, opts = {}) => fetch(API + path, { ...opts, headers: {
+    Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+    Authorization: `Bearer ${getToken()}`, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function liveBuild() {
+    try { return (await (await fetch(`build.json?t=${Date.now()}`, { cache: "no-store" })).json()).built_at; } catch (e) { return null; }
+  }
+
+  function showIdle(msg = "") {
+    const token = getToken();
+    body.innerHTML = `<p>Pulls new activities from Strava and rebuilds this page. It usually takes 2 to 4 minutes.
+      Updated ${esc(updatedLabel())}; the automatic run is daily.</p>${msg}` + (token
+      ? `<div class="acts"><button data-a="close">Cancel</button><button class="primary" data-a="run">Refresh now</button></div>
+         <p><button class="linkbtn" data-a="forget">Forget the GitHub token on this device</button></p>`
+      : `<div class="acts"><button data-a="close">Cancel</button>
+           <a class="primary" data-a="manual" href="${workflowUrl}" target="_blank" rel="noopener">Run it on GitHub</a></div>
+         <p>On GitHub, press <b>Run workflow</b>. Only the repository owner can.</p>
+         <details><summary>Set up one-click refresh</summary>
+           <ol><li><a href="${esc(tokenUrl)}" target="_blank" rel="noopener">Create a fine-grained token</a>.
+             Under <b>Repository access</b> pick <b>Only select repositories</b> → <b>${esc(B.repo)}</b>.
+             Under <b>Permissions</b>, set <b>Actions</b> to <b>Read and write</b>. Nothing else is needed.</li>
+           <li>Paste it here. It is kept only in this browser and sent only to GitHub.</li></ol>
+           <input type="password" id="tokenIn" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-label="GitHub token">
+           <div class="acts"><button class="primary" data-a="save">Save and refresh</button></div>
+         </details>`);
+  }
+  function render() {
+    if (!job) return;
+    const secs = Math.round((Date.now() - job.started) / 1000);
+    body.innerHTML = `<div class="rstat ${job.cls || ""}"><span>${esc(job.phase)}</span>${job.done ? "" : `<span class="t">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</span>`}</div>
+      ${job.note ? `<p>${job.note}</p>` : ""}
+      <div class="acts">${job.runUrl ? `<a href="${esc(job.runUrl)}" target="_blank" rel="noopener" style="margin-right:auto;align-self:center;font-size:13px">View run on GitHub</a>` : ""}
+      ${job.done ? `<button data-a="${job.cls === "ok" ? "close" : "reset"}">${job.cls === "ok" ? "Later" : "Close"}</button>` : `<button data-a="close">Hide</button>`}
+      ${job.cls === "ok" ? `<button class="primary" data-a="reload">Reload</button>` : ""}</div>`;
+  }
+  const showJob = render;
+  function update(fields) {
+    Object.assign(job, fields);
+    if (job.done) { clearInterval(job.timer); btn.classList.remove("busy"); btn.querySelector("span").textContent = job.cls === "ok" ? "New data" : "Refresh"; }
+    if (dlg.open) render();
+  }
+  function start(note) {
+    job = { started: Date.now(), phase: "Starting…", note, timer: setInterval(() => dlg.open && render(), 1000) };
+    btn.classList.add("busy"); btn.querySelector("span").textContent = "Refreshing";
+    render();
+  }
+
+  // Wait until GitHub Pages serves a build newer than the one on screen.
+  async function waitForPage(limitMs) {
+    const end = Date.now() + limitMs;
+    while (Date.now() < end) {
+      const t = await liveBuild();
+      if (t && t !== B.built_at) return true;
+      await wait(8000);
+    }
+    return false;
+  }
+  const live = () => update({ phase: "New data is live", cls: "ok", done: true, note: "Reload to see it." });
+
+  async function run() {
+    start();
+    try {
+      const sent = new Date(Date.now() - 15000).toISOString();
+      let r = await gh(`/workflows/${B.workflow}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", return_run_details: true }) });
+      if (r.status === 401) { setToken(""); throw new Error("GitHub rejected the token. It may have expired; set it up again."); }
+      if (r.status === 403 || r.status === 404) throw new Error("This token can't run workflows here. It needs Actions: Read and write on " + B.repo + ".");
+      if (!r.ok) throw new Error(`GitHub answered ${r.status}.`);
+      let runId = r.status === 200 ? (await r.json().catch(() => ({}))).workflow_run_id : null;
+      update({ phase: "Queued on GitHub" });
+      for (let i = 0; !runId && i < 12; i++) {  // older API: find the run we just started
+        await wait(5000);
+        const list = await (await gh(`/workflows/${B.workflow}/runs?event=workflow_dispatch&per_page=5&created=${encodeURIComponent(">=" + sent)}`)).json();
+        runId = list.workflow_runs?.[0]?.id;
+      }
+      if (!runId) throw new Error("The run didn't show up on GitHub.");
+      for (;;) {
+        const runInfo = await (await gh(`/runs/${runId}`)).json();
+        job.runUrl = runInfo.html_url;
+        if (runInfo.status === "completed") {
+          if (runInfo.conclusion !== "success") throw new Error(`The run ended with “${runInfo.conclusion}”. The page wasn't changed.`);
+          break;
+        }
+        let phase = runInfo.status === "in_progress" ? "Working…" : "Queued on GitHub";
+        const jobs = (await (await gh(`/runs/${runId}/jobs`)).json()).jobs || [];
+        const active = jobs.find(j => j.status === "in_progress");
+        const step = active?.steps?.find(s => s.status === "in_progress")?.name || "";
+        if (active?.name === "deploy") phase = "Publishing the page";
+        else if (/sync/i.test(step)) phase = "Syncing from Strava";
+        else if (/build site|upload|pages/i.test(step)) phase = "Building the page";
+        else if (active) phase = "Setting up";
+        update({ phase });
+        await wait(5000);
+      }
+      update({ phase: "Waiting for GitHub Pages" });
+      if (await waitForPage(5 * 60000)) live();
+      else update({ phase: "Published", cls: "ok", done: true, note: "GitHub Pages can take a minute to serve it. Reload shortly." });
+    } catch (e) {
+      update({ phase: "Refresh failed", cls: "err", done: true, note: esc(e.message || "Network error.") });
+    }
+  }
+  async function manual() {
+    start("Press <b>Run workflow</b> on the GitHub tab. This page will tell you when the new data is live.");
+    update({ phase: "Waiting for the new build", runUrl: workflowUrl });
+    if (await waitForPage(20 * 60000)) live();
+    else update({ phase: "No new build yet", cls: "err", done: true, note: "Nothing new was published in 20 minutes. Check the run on GitHub." });
+  }
+
+  body.addEventListener("click", async e => {
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (a === "close") dlg.close();
+    else if (a === "reset") { job = null; btn.querySelector("span").textContent = "Refresh"; showIdle(); }
+    else if (a === "reload") location.reload();
+    else if (a === "forget") { setToken(""); showIdle(); }
+    else if (a === "run") run();
+    else if (a === "manual") manual();
+    else if (a === "save") {
+      const t = document.getElementById("tokenIn").value.trim();
+      if (!t) return;
+      setToken(t);
+      const ok = await gh(`/workflows/${B.workflow}`).then(r => r.ok, () => false);
+      if (!ok) { setToken(""); showIdle(`<p class="rstat err">That token can't see ${esc(B.repo)}'s workflows. Check the repository access and the Actions permission.</p>`); document.querySelector("#refresh details").open = true; return; }
+      run();
+    }
+  });
+})();
 </script>
 </body>
 </html>
