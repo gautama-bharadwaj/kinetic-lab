@@ -192,6 +192,24 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 .rstat .t { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; margin-left: auto; }
 .rstat.ok { color: var(--good-text); } .rstat.err { color: var(--bad-text); }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--text-3); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+/* Main lifts board */
+.lifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.lift { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.lift:hover, .lift[aria-pressed="true"] { background: color-mix(in srgb, var(--s1) 8%, transparent); }
+.lift .lh .pr-badge { flex: none; white-space: nowrap; }
+.lift .lh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.lift .ln { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lift .lv { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.lift .lv small { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.lift .ls, .lift .lf { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.lift .lf.hot { color: var(--good-text); }
+.lift .spark { position: relative; height: 44px; margin: 6px 0 4px; }
+@media (max-width: 560px) { .lifts { grid-template-columns: 1fr 1fr; gap: 8px; } .lift { padding: 8px 10px; } .lift .lv { font-size: 19px; } .lift .lh { flex-wrap: wrap; gap: 2px 6px; } }
+.key { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
+.key i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--s1); }
+.key i.dash { border-top-style: dashed; border-color: var(--text-3); }
+.key i.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--s3); }
 #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; }
 @media (max-width: 520px) { .bars .row { grid-template-columns: 110px 1fr 40px; } .kpi .value { font-size: 24px; } }
 </style>
@@ -245,6 +263,7 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
       <div class="card"><h2>Working sets per muscle group</h2><p class="note">Last 4 weeks, warm-ups excluded</p><div class="bars" id="groupSets"></div></div>
       <div class="card"><h2>Days since you trained…</h2><p class="note">Longest gap first</p><div class="bars" id="groupDays"></div></div>
     </div>
+    <div class="card" style="margin-top:14px"><h2>Your main lifts</h2><p class="note">Best estimated 1RM (Epley) for the lifts you train most · green dots are sessions that set a PR · click a lift for its full history</p><div class="lifts" id="lifts"></div></div>
     <div class="grid wide-left" style="margin-top:14px">
       <div class="card"><h2>Exercises</h2><p class="note">Click a row to see its progress · 1RM est. (in your lifting unit) uses the Epley formula</p>
         <input type="search" id="exSearch" placeholder="Filter exercises">
@@ -308,6 +327,7 @@ function delta(p, invert = false) {
   const cls = p === 0 ? "flat" : good ? "up" : "down";
   return `<span class="delta ${cls}">${p > 0 ? "▲" : p < 0 ? "▼" : "•"} ${fmt(Math.abs(p), 1)}%</span>`;
 }
+const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 const kpi = (label, value, unit, extra = "") =>
   `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}${unit ? ` <small>${unit}</small>` : ""}</div>${extra}</div>`;
 
@@ -486,13 +506,15 @@ function barsList(el, entries, unit, color = "--s1") {
 let sortKey = "sessions", sortDir = -1, selected = null;
 const exCols = [["exercise", "Exercise"], ["sessions", "Sessions", 1], ["best_set", "Best set"],
   ["best_e1rm", `1RM est.`, 1], ["change_pct", "90 days", 1], ["all_time_change_pct", "All time", 1]];
+const daysAgo = day => day ? Math.round((new Date(D.today + "T00:00") - new Date(day + "T00:00")) / 864e5) : null;
+const freshPr = day => day != null && daysAgo(day) <= 30;
 function renderExercises() {
   const f = document.getElementById("exSearch").value.toLowerCase();
   const rows = D.exercises.filter(e => e.exercise.toLowerCase().includes(f) || e.muscle_group.toLowerCase().includes(f))
     .sort((a, b) => ((a[sortKey] ?? -1e9) > (b[sortKey] ?? -1e9) ? 1 : -1) * sortDir);
   document.getElementById("exTable").innerHTML =
     `<thead><tr>${exCols.map(([k, l, n]) => `<th class="${n ? "num" : ""}" data-k="${k}">${l}${k === sortKey ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead><tbody>` +
-    (rows.length ? rows.map(e => `<tr class="click ${e.exercise === selected ? "sel" : ""}" data-ex="${esc(e.exercise)}"><td>${esc(e.exercise)}<div class="note" style="margin:0">${e.muscle_group}</div></td><td class="num">${e.sessions}</td>
+    (rows.length ? rows.map(e => `<tr class="click ${e.exercise === selected ? "sel" : ""}" data-ex="${esc(e.exercise)}"><td>${esc(e.exercise)}${freshPr(e.last_pr) ? ` <span class="pr-badge" title="New PR on ${shortDate(e.last_pr)}">PR</span>` : ""}<div class="note" style="margin:0">${e.muscle_group}</div></td><td class="num">${e.sessions}</td>
       <td>${e.best_set ?? (e.best_duration_s ? e.best_duration_s + "s" : e.best_reps ? e.best_reps + " reps" : "–")}</td>
       <td class="num">${fmt(e.best_e1rm)}</td><td class="num">${e.change_pct == null ? "–" : delta(e.change_pct)}</td><td class="num">${e.all_time_change_pct == null ? "–" : delta(e.all_time_change_pct)}</td></tr>`).join("")
       : `<tr><td colspan="6" class="empty">No exercises</td></tr>`) + "</tbody>";
@@ -506,26 +528,68 @@ document.getElementById("exTable").onclick = e => {
 };
 async function showExercise(name) {
   selected = name; renderExercises();
+  document.querySelectorAll(".lift").forEach(b => b.setAttribute("aria-pressed", b.dataset.ex === name));
   const r = STATIC ? { unit: U.weight, history: D.histories[name] || [] }
     : await fetch("api/exercise/" + encodeURIComponent(name) + location.search).then(r => r.json());
   const h = r.history, weighted = h.length && h[0].e1rm != null;
   document.getElementById("exTitle").textContent = name;
   const first = h[0], last = h[h.length - 1];
-  document.getElementById("exNote").textContent = weighted
-    ? `Best estimated 1RM per session, ${r.unit} · ${h.length} sessions · ${fmt(first.e1rm)} → ${fmt(last.e1rm)} ${r.unit}`
+  const prs = h.filter(x => x.pr).length, hasPr = h.some(x => "pr" in x);
+  document.getElementById("exNote").innerHTML = weighted
+    ? `Best estimated 1RM per session, ${r.unit} · ${h.length} sessions · ${fmt(first.e1rm)} → ${fmt(last.e1rm)} ${r.unit}${hasPr ? ` · ${plural(prs, "PR")}` : ""}` +
+      (hasPr ? `<br><span class="key"><i></i>Each session</span><span class="key"><i class="dash"></i>All-time best</span><span class="key"><i class="dot"></i>New PR</span>` : "")
     : `${h[0]?.duration_s != null ? "Total seconds" : "Total reps"} per session · ${h.length} sessions`;
+  const dense = h.length > 60, green = css("--s3"), blue = css("--s1"), surface = css("--surface");
   charts.ex?.destroy();
   charts.ex = new Chart(document.getElementById("exChart"), {
     type: "line",
     data: { labels: h.map(x => x.day), datasets: [{ label: weighted ? "Est. 1RM" : "Total",
-      data: h.map(x => weighted ? x.e1rm : (x.duration_s ?? x.reps)), borderColor: css("--s1"), backgroundColor: css("--s1"),
-      borderWidth: 2, pointRadius: h.length > 60 ? 0 : 3, pointHoverRadius: 5, cubicInterpolationMode: "monotone" }] },
+      data: h.map(x => weighted ? x.e1rm : (x.duration_s ?? x.reps)), borderColor: blue,
+      backgroundColor: h.map(x => x.pr ? green : blue), pointBorderColor: h.map(x => x.pr ? surface : blue), pointBorderWidth: h.map(x => x.pr ? 2 : 1),
+      borderWidth: 2, pointRadius: h.map(x => x.pr ? 5 : dense ? 0 : 3), pointHoverRadius: 6, cubicInterpolationMode: "monotone" },
+      ...(weighted && h[0]?.best != null ? [{ label: "All-time best", data: h.map(x => x.best), stepped: true, borderColor: css("--text-3"),
+        borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 }] : [])] },
     options: { interaction: { mode: "index", intersect: false },
       scales: { ...axes(weighted ? r.unit : "", { beginAtZero: false }), x: { type: "category", grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 20, callback(v) { return new Date(this.getLabelForValue(v) + "T00:00").toLocaleDateString(undefined, { month: "short", year: "2-digit" }); } } } },
-      plugins: { tooltip: { callbacks: { title: i => shortDate(i[0].label),
-        label: i => weighted ? `Est. 1RM ${fmt(h[i.dataIndex].e1rm, 1)} ${r.unit} · top set ${h[i.dataIndex].top_set} · ${h[i.dataIndex].sets} sets` : `${i.formattedValue}` } } } },
+      plugins: { tooltip: { filter: i => i.datasetIndex === 0, callbacks: { title: i => shortDate(i[0].label),
+        label: i => weighted ? `Est. 1RM ${fmt(h[i.dataIndex].e1rm, 1)} ${r.unit} · top set ${h[i.dataIndex].top_set} · ${h[i.dataIndex].sets} sets` : `${i.formattedValue}`,
+        afterLabel: i => !weighted ? "" : h[i.dataIndex].pr ? "★ New PR" : h[i.dataIndex].best != null ? `All-time best then: ${fmt(h[i.dataIndex].best, 1)} ${r.unit}` : "" } } } },
   });
 }
+// Main lifts board: best e1RM, latest PR and a sparkline per lift
+(function () {
+  const el = document.getElementById("lifts"), lifts = D.lifts || [];
+  if (!lifts.length) { el.innerHTML = `<div class="empty">Log a lift 5 times to see it here.</div>`; return; }
+  el.innerHTML = lifts.map((l, i) => {
+    const fresh = l.days_since_pr != null && l.days_since_pr <= 30, lastWasPr = l.last_pr === l.last_day;
+    const foot = lastWasPr ? `Last session set a PR`
+      : `Last ${shortDate(l.last_day)}: ${fmt(l.last)} · ${l.to_pr > 0 ? `${fmt(l.to_pr, 1)} ${U.weight} to a PR` : "matched your best"}`;
+    const since = l.last_pr ? `last PR ${fresh ? shortDate(l.last_pr) : longDate(l.last_pr)}` : "no PR yet";
+    return `<button class="lift" data-ex="${esc(l.exercise)}" aria-pressed="false">
+      <div class="lh"><span class="ln" title="${esc(l.exercise)}">${esc(l.exercise)}</span>${fresh ? `<span class="pr-badge">New PR</span>` : ""}</div>
+      <div class="lv">${fmt(l.best)} <small>${U.weight}</small></div>
+      <div class="ls">${l.best_set} · ${plural(l.prs, "PR")}, ${since}</div>
+      <div class="spark"><canvas id="spark${i}" aria-label="Estimated 1RM trend for ${esc(l.exercise)}"></canvas></div>
+      <div class="lf ${lastWasPr ? "hot" : ""}">${foot}</div></button>`;
+  }).join("");
+  const green = css("--s3"), blue = css("--s1");
+  lifts.forEach((l, i) => {
+    const t = l.trend;
+    charts["spark" + i] = new Chart(document.getElementById("spark" + i), {
+      type: "line",
+      data: { labels: t.map(x => x.day), datasets: [{ data: t.map(x => x.e1rm), borderColor: blue, borderWidth: 2, cubicInterpolationMode: "monotone",
+        pointRadius: t.map(x => x.pr ? 3.5 : 0), pointBackgroundColor: t.map(x => x.pr ? green : blue), pointBorderWidth: 0, pointHoverRadius: 4, pointHitRadius: 6 }] },
+      options: { animation: false, layout: { padding: 4 }, interaction: { mode: "index", intersect: false },
+        scales: { x: { display: false }, y: { display: false } },
+        plugins: { tooltip: { displayColors: false, callbacks: { title: i => shortDate(i[0].label),
+          label: i => `${fmt(i.raw, 1)} ${U.weight}${t[i.dataIndex].pr ? " · New PR" : ""}` } } } },
+    });
+  });
+  el.onclick = e => {
+    const b = e.target.closest(".lift");
+    if (b) { showExercise(b.dataset.ex); document.getElementById("exTitle").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  };
+})();
 renderExercises();
 const firstWeighted = [...D.exercises].filter(e => e.best_e1rm).sort((a, b) => b.sessions - a.sessions)[0];
 if (firstWeighted) showExercise(firstWeighted.exercise);
@@ -587,7 +651,6 @@ const GOALS = Object.fromEntries((D.goals || []).map(g => [g.key, g]));
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 
 function goalHtml(g) {
   const bar = (done, target, expected) => `<div class="gbar" role="img" aria-label="${done} of ${target}">
