@@ -134,9 +134,25 @@ def _working_sets(sets: pd.DataFrame, units: Units) -> pd.DataFrame:
 
 # --- gym ---------------------------------------------------------------------
 
+def _session_bests(ws: pd.DataFrame) -> pd.DataFrame:
+    """Best estimated 1RM per exercise per day, with the best before that day and whether it was a PR.
+
+    A PR is a session that beats every earlier session of that exercise; the first session never counts.
+    """
+    daily = ws.groupby(["exercise", "day"])["e1rm"].max().reset_index().sort_values(["exercise", "day"])
+    if daily.empty:
+        return daily.assign(best_before=pd.Series(dtype=float), pr=pd.Series(dtype=bool))
+    daily["best_before"] = daily.groupby("exercise")["e1rm"].transform(lambda x: x.cummax().shift(1))
+    daily["pr"] = daily["e1rm"] > daily["best_before"]  # NaN for the first session compares False
+    return daily
+
+
+
 def exercise_table(sets: pd.DataFrame, units: Units, today: date) -> list[dict]:
     """One row per exercise: sessions, bests, and progress over the last 90 days."""
     ws = _working_sets(sets, units)
+    pr_days = _session_bests(ws).query("pr").groupby("exercise")["day"]
+    pr_count, last_pr = pr_days.size(), pr_days.max()
     rows = []
     for name, g in ws.groupby("exercise"):
         per_session = g.groupby("day").agg(e1rm=("e1rm", "max"), top=("w", "max"), volume=("volume", "sum"))
@@ -157,6 +173,8 @@ def exercise_table(sets: pd.DataFrame, units: Units, today: date) -> list[dict]:
             "change_pct": _pct(recent["e1rm"].max(), before["e1rm"].max()) if len(recent) and len(before) else None,
             "first_e1rm": float(per_session["e1rm"].iloc[0]),
             "all_time_change_pct": _pct(per_session["e1rm"].max(), per_session["e1rm"].iloc[0]),
+            "prs": int(pr_count.get(name, 0)),
+            "last_pr": str(last_pr[name]) if name in last_pr else None,
         })
     rows.sort(key=lambda r: (-r["sessions"], r["exercise"]))
     # Bodyweight / timed exercises still count as sessions.
@@ -178,12 +196,15 @@ def exercise_history(sets: pd.DataFrame, exercise: str, units: Units) -> list[di
         return [{"day": str(d), "reps": int(x["reps"].sum()) if x["reps"].notna().any() else None,
                  "duration_s": int(x["duration_s"].sum()) if x["duration_s"].notna().any() else None}
                 for d, x in g.groupby("day")]
+    bests = _session_bests(ws).set_index("day")
     out = []
     for d, x in ws.groupby("day"):
         top = x.loc[x["e1rm"].idxmax()]
+        before = bests.at[d, "best_before"]
         out.append({"day": str(d), "e1rm": float(x["e1rm"].max()), "top_weight": float(x["w"].max()),
                     "top_set": f"{top['w']:g} x {int(top['reps'])}", "volume": float(x["volume"].sum()),
-                    "sets": int(len(x))})
+                    "sets": int(len(x)), "pr": bool(bests.at[d, "pr"]),
+                    "best": float(max(x["e1rm"].max(), 0 if pd.isna(before) else before))})
     return out
 
 
@@ -541,6 +562,48 @@ def strength_gains(exercises: list[dict], min_sessions: int = 5, limit: int = 10
     return sorted(rows, key=lambda r: -r["pct"])[:limit]
 
 
+
+def lift_board(sets: pd.DataFrame, units: Units, today: date, limit: int = 8, min_sessions: int = 5,
+               active_days: int = 180, spark: int = 24) -> list[dict]:
+    """The lifts you train most right now: estimated 1RM, all-time best, latest PR and a short trend.
+
+    Lifts need `min_sessions` sessions overall and at least one in the last `active_days`, so
+    abandoned exercises drop off. Ranked by sessions in that window, then all time.
+    """
+    ws = _working_sets(sets, units)
+    if ws.empty:
+        return []
+    bests = _session_bests(ws)
+    cutoff = today - timedelta(days=active_days)
+    rows = []
+    for name, g in bests.groupby("exercise"):
+        if len(g) < min_sessions or g["day"].max() < cutoff:
+            continue
+        top_day = g.loc[g["e1rm"].idxmax(), "day"]  # first day the best was reached
+        sets_that_day = ws[(ws["exercise"] == name) & (ws["day"] == top_day)]
+        best_set = sets_that_day.loc[sets_that_day["e1rm"].idxmax()]
+        last, prs = g.iloc[-1], g[g["pr"]]
+        last_pr = prs["day"].max() if len(prs) else None
+        rows.append({
+            "exercise": name,
+            "muscle_group": muscle_group(name),
+            "sessions": int(len(g)),
+            "recent_sessions": int((g["day"] >= cutoff).sum()),
+            "best": float(g["e1rm"].max()),
+            "best_day": str(top_day),
+            "best_set": f"{best_set['w']:g} x {int(best_set['reps'])}",
+            "last": float(last["e1rm"]),
+            "last_day": str(last["day"]),
+            "to_pr": round(float(g["e1rm"].max() - last["e1rm"]), 1),
+            "prs": int(len(prs)),
+            "last_pr": str(last_pr) if last_pr is not None else None,
+            "days_since_pr": (today - last_pr).days if last_pr is not None else None,
+            "trend": [{"day": str(d), "e1rm": float(v), "pr": bool(p)}
+                      for d, v, p in g[["day", "e1rm", "pr"]].tail(spark).itertuples(index=False)],
+        })
+    rows.sort(key=lambda r: (-r["recent_sessions"], -r["sessions"], r["exercise"]))
+    return rows[:limit]
+
 # --- across all sports ------------------------------------------------------------
 
 def _category(sport_type: str) -> str:
@@ -801,6 +864,7 @@ def build(conn: sqlite3.Connection, today: date | None = None, system: str = "im
     }
     data["gym"] = gym_summary(acts, sets, units, today)
     data["strength_gains"] = strength_gains(data["exercises"])
+    data["lifts"] = lift_board(sets, units, today)
     data["years"] = yearly_summary(acts, sets, units, today)
     data["plan"] = sports.weekly_plan(acts, weekly_goals, today)
     if data["plan"]:

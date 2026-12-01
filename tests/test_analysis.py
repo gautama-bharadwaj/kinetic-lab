@@ -289,3 +289,44 @@ def test_weekly_plan_streak(tmp_path):
 
 def test_no_weekly_plan(demo):
     assert demo["plan"] is None
+
+
+def test_lift_board_and_pr_flags(tmp_path):
+    store = Store(tmp_path / "db.sqlite")
+    with store.transaction():
+        # Bench: PR in Feb and Jun, March lighter, Nov just short of the June best
+        for i, (day, w) in enumerate([("2026-01-05", 135), ("2026-02-02", 145), ("2026-03-02", 140),
+                                       ("2026-06-01", 155), ("2026-11-09", 150)], 1):
+            gym(store, i, day, f"Bench Press (Barbell)\nSet 1: 95 lbs x 10 [Warm-up]\nSet 2: {w} lbs x 5\n")
+        # Squat: only 4 sessions, so it stays off the board
+        for i, day in enumerate(["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26"], 10):
+            gym(store, i, day, "Squat (Barbell)\nSet 1: 185 lbs x 5\n")
+        # Curl: 5 sessions but none in the last 180 days
+        for i, day in enumerate(["2025-01-06", "2025-01-13", "2025-01-20", "2025-01-27", "2025-02-03"], 20):
+            gym(store, i, day, "Bicep Curl (Dumbbell)\nSet 1: 30 lbs x 10\n")
+    data = analysis.build(store.conn, today=TODAY)
+
+    assert [l["exercise"] for l in data["lifts"]] == ["Bench Press (Barbell)"]
+    b = data["lifts"][0]
+    assert b["best"] == pytest.approx(155 * (1 + 5 / 30), abs=0.1) and b["best_day"] == "2026-06-01"
+    assert b["best_set"] == "155 x 5" and b["last_day"] == "2026-11-09"
+    assert b["prs"] == 2 and b["last_pr"] == "2026-06-01" and b["days_since_pr"] == (TODAY - date(2026, 6, 1)).days
+    assert b["to_pr"] == pytest.approx(5 * (1 + 5 / 30), abs=0.2)
+    assert [t["pr"] for t in b["trend"]] == [False, True, False, True, False]
+
+    bench = next(e for e in data["exercises"] if e["exercise"] == "Bench Press (Barbell)")
+    assert bench["prs"] == 2 and bench["last_pr"] == "2026-06-01"
+    squat = next(e for e in data["exercises"] if e["exercise"] == "Squat (Barbell)")
+    assert squat["prs"] == 0 and squat["last_pr"] is None
+
+    sets = analysis.load_sets(store.conn)
+    hist = analysis.exercise_history(sets, "Bench Press (Barbell)", analysis.Units())
+    assert [h["pr"] for h in hist] == [False, True, False, True, False]
+    assert [round(h["best"]) for h in hist] == [158, 169, 169, 181, 181]
+
+
+def test_lift_board_demo(demo):
+    lifts = demo["lifts"]
+    assert 0 < len(lifts) <= 8
+    assert all(l["sessions"] >= 5 and len(l["trend"]) <= 24 and l["best"] >= l["last"] for l in lifts)
+    assert any(l["prs"] for l in lifts)
