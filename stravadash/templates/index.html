@@ -5,62 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinetic Lab</title>
 <link rel="icon" type="image/svg+xml" href="static/logo.svg">
+<script>try { const t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <script src="static/chart.umd.js"></script>
 <style>
+@font-face { font-family: "Big Shoulders Display"; font-weight: 500 900; font-display: swap; src: url(static/big-shoulders-display.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-display: swap; src: url(static/instrument-sans.woff2) format("woff2"); }
 :root {
   color-scheme: light;
-  --bg: #f4f3f0; --surface: #fcfcfb; --border: #e3e2dd;
-  --text: #0b0b0b; --text-2: #52514e; --text-3: #7a7974;
-  --grid: #ecebe7;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #f2a600; --s5: #ee7fac;
-  --good: #0ca30c; --good-text: #006300; --warn-text: #8a5a00; --bad-text: #b02a2a;
-  --heat0: #ecebe7; --heat1: #b7d3f6; --heat2: #6da7ec; --heat3: #2a78d6; --heat4: #184f95;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --bg: #eceef1; --surface: #ffffff; --border: #d6dae1;
+  --text: #1a2131; --text-2: #3b4456; --text-3: #5b6475;
+  --grid: #e1e4e9; --steel: #8f98a8; --steel-2: #a9b1be; --collar: #5b6475; --slot: #7c8596;
+  --s1: #d22b3a; --s2: #2456c7; --s3: #1d8a4c; --s4: #e9b10b; --s5: #8a93a3; --pr: #e9b10b;
+  --good: #1d8a4c; --good-text: #17703d; --warn-text: #8a5a00; --bad-text: #b02a2a;
+  --heat0: #e1e4e9; --heat1: #b9c2d3; --heat2: #8291ad; --heat3: #4a5a7d; --heat4: #1a2131;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111110; --surface: #1a1a19; --border: #2e2e2b;
-    --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86; --grid: #2a2a27;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05; --s5: #e24d8b;
-    --good-text: #4fcf4f; --warn-text: #f0b542; --bad-text: #ef7b7b;
-    --heat0: #262624; --heat1: #104281; --heat2: #1c5cab; --heat3: #3987e5; --heat4: #86b6ef;
+    --bg: #14171d; --surface: #1f242d; --border: #323946;
+    --text: #e8eaee; --text-2: #b8bfcb; --text-3: #9aa3b2; --grid: #2a303b;
+    --steel: #8f98a8; --steel-2: #6b7484; --collar: #9aa3b2; --slot: #7c8596;
+    --s1: #ef4b59; --s2: #5b8af0; --s3: #34b870; --s4: #f2c230; --s5: #9aa3b2; --pr: #f2c230;
+    --good: #34b870; --good-text: #5fd08f; --warn-text: #f0b542; --bad-text: #ff8a8a;
+    --heat0: #262c36; --heat1: #3b4a66; --heat2: #5a73a3; --heat3: #8ea6d6; --heat4: #d5def0;
   }
 }
 :root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111110; --surface: #1a1a19; --border: #2e2e2b;
-  --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86; --grid: #2a2a27;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #d28e05; --s5: #e24d8b;
-  --good-text: #4fcf4f; --warn-text: #f0b542; --bad-text: #ef7b7b;
-  --heat0: #262624; --heat1: #104281; --heat2: #1c5cab; --heat3: #3987e5; --heat4: #86b6ef;
+    color-scheme: dark;
+    --bg: #14171d; --surface: #1f242d; --border: #323946;
+    --text: #e8eaee; --text-2: #b8bfcb; --text-3: #9aa3b2; --grid: #2a303b;
+    --steel: #8f98a8; --steel-2: #6b7484; --collar: #9aa3b2; --slot: #7c8596;
+    --s1: #ef4b59; --s2: #5b8af0; --s3: #34b870; --s4: #f2c230; --s5: #9aa3b2; --pr: #f2c230;
+    --good: #34b870; --good-text: #5fd08f; --warn-text: #f0b542; --bad-text: #ff8a8a;
+    --heat0: #262c36; --heat1: #3b4a66; --heat2: #5a73a3; --heat3: #8ea6d6; --heat4: #d5def0;
 }
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-header { padding: 20px 16px 0; max-width: 1180px; margin: 0 auto; }
+  font: 16px/1.5 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+:focus-visible { outline: 3px solid var(--s2); outline-offset: 2px; border-radius: 6px; }
+header { padding: 24px clamp(16px, 4vw, 40px) 0; max-width: 1240px; margin: 0 auto; }
+h1, h2, h3, .display { font-family: var(--display); font-weight: 800; letter-spacing: .005em; line-height: 1; text-wrap: balance; }
 h1 { font-size: 22px; margin: 0; }
-.sub { color: var(--text-2); font-size: 13px; }
-h1.brand { display: flex; align-items: center; gap: 10px; }
-.toprow { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.seg button { background: var(--surface); color: var(--text-2); border: 0; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--s1); color: #fff; font-weight: 600; }
-nav { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--border); overflow-x: auto; }
-nav button { background: none; border: 0; padding: 10px 14px; font: inherit; color: var(--text-2); cursor: pointer;
-  border-bottom: 2px solid transparent; }
-nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--s1); font-weight: 600; }
-main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+.wordmark { font-family: var(--display); font-weight: 900; font-size: 40px; line-height: 1; margin: 0; }
+.sub { color: var(--text-3); font-size: 15px; margin-top: 6px; }
+.toprow { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 2px solid var(--text); border-radius: 22px; padding: 2px; }
+.seg button { background: none; color: var(--text); border: 0; border-radius: 20px; min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+nav { display: flex; gap: 4px; margin-top: 20px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+nav::-webkit-scrollbar { display: none; }
+nav button { background: none; border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; font: inherit; font-weight: 600; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+nav button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+nav button[aria-selected="true"] { color: var(--bg); background: var(--text); }
+main { max-width: 1240px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 64px; }
 section.tab { display: none; } section.tab.active { display: block; }
 .grid { display: grid; gap: 14px; }
 .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 .wide-left { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 @media (max-width: 900px) { .wide-left { grid-template-columns: minmax(0, 1fr); } }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
-.card h2 { font-size: 15px; margin: 0 0 2px; }
-.card .note { color: var(--text-3); font-size: 12px; margin: 0 0 12px; }
-.kpi .label { color: var(--text-2); font-size: 13px; }
-.kpi .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.card { background: var(--surface); border-radius: 16px; padding: 20px; min-width: 0; }
+.card h2 { font-size: 26px; margin: 0 0 6px; }
+.card .note { color: var(--text-3); font-size: 14px; margin: 0 0 14px; }
+.kpi .label { color: var(--text-2); font-size: 14px; }
+.kpi .value { font-family: var(--display); font-size: 40px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; margin: 2px 0; }
 .kpi .value small { font-size: 14px; font-weight: 500; color: var(--text-2); }
 .delta { font-size: 12px; font-variant-numeric: tabular-nums; }
 .up { color: var(--good-text); } .down { color: var(--bad-text); } .flat { color: var(--text-3); }
@@ -75,7 +85,7 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-nu
 th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { color: var(--text-2); font-weight: 500; font-size: 12px; position: sticky; top: 0; background: var(--surface); cursor: pointer; }
 td.num, th.num { text-align: right; }
-tbody tr.click { cursor: pointer; } tbody tr.click:hover, tbody tr.sel { background: color-mix(in srgb, var(--s1) 10%, transparent); }
+tbody tr.click { cursor: pointer; } tbody tr.click:hover, tbody tr.sel { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .scroll { overflow: auto; max-height: 460px; }
 .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; overflow-x: auto; padding-bottom: 4px; }
 .heat div { width: 12px; height: 12px; border-radius: 2px; background: var(--heat0); }
@@ -97,8 +107,8 @@ tbody tr.click { cursor: pointer; } tbody tr.click:hover, tbody tr.sel { backgro
 .mb-callout { font-size: 14px; margin: 0 0 10px; color: var(--text-2); } .mb-callout strong { color: var(--text); }
 input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; margin-bottom: 10px; }
 .bests { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.bests > div { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-.bests .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.bests > div { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+.bests .v { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .bests .v small { font-size: 13px; font-weight: 500; color: var(--text-2); }
 .bests .l { font-size: 13px; color: var(--text-2); } .bests .w { font-size: 12px; color: var(--text-3); }
 td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
@@ -115,14 +125,14 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 .act-month { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 10px 14px 6px; font-size: 12px; color: var(--text-3); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
 .act-row { display: grid; grid-template-columns: 10px 58px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: inherit; text-align: left; }
 .act-row:focus:not(:focus-visible) { outline: none; }
-.act-row:hover { background: color-mix(in srgb, var(--s1) 6%, transparent); }
-.act-row[aria-current="true"] { background: color-mix(in srgb, var(--s1) 12%, transparent); }
+.act-row:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.act-row[aria-current="true"] { background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: inset 4px 0 0 var(--text); }
 .act-row .dot { width: 10px; height: 10px; border-radius: 50%; }
 .act-row .d { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .act-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .act-row .t small { display: block; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .act-row .st { font-size: 13px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pr-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good-text); vertical-align: 1px; }
+.pr-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--pr); color: #1a2131; vertical-align: 1px; }
 .act-detail { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
 .act-detail .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .act-detail .kind { font-size: 12px; color: var(--text-2); display: flex; gap: 6px; align-items: center; }
@@ -132,7 +142,7 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 .navbtns button:disabled { opacity: .4; cursor: default; }
 .more { display: block; margin: 12px auto; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 14px 0; }
-.stats > div { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.stats > div { background: var(--bg); border-radius: 10px; padding: 8px 10px; }
 .stats .l { font-size: 12px; color: var(--text-2); } .stats .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stats .v small { font-size: 12px; font-weight: 500; color: var(--text-2); }
 .exblock { border-top: 1px solid var(--border); padding: 12px 0 6px; }
@@ -161,10 +171,11 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 .three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .metricbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
 @media (max-width: 520px) { .metricbar { justify-content: flex-start; } .metricbar .seg button { padding: 6px 9px; } }
-.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.goal { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px 32px; }
+.goals.single { background: var(--surface); border-radius: 16px; padding: 20px; }
+.goal { padding: 0; }
 .goals.single .goal { max-width: none; }
-.ghead .gl { font-weight: 650; }
+.ghead .gl { font-family: var(--display); font-weight: 800; font-size: 22px; }
 .grow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 13px; }
 .grow .gp { color: var(--text-2); } .grow .gn { font-variant-numeric: tabular-nums; }
 .gbar { position: relative; height: 10px; border-radius: 5px; background: var(--grid); margin: 4px 0; overflow: visible; }
@@ -176,33 +187,13 @@ td .minibar { height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); mi
 .gmonths span { font-size: 11px; text-align: center; border-radius: 4px; padding: 2px 0; background: var(--grid); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .gmonths span.hit { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good-text); font-weight: 650; }
 .gmonths span.cur { outline: 1px dashed var(--text-3); }
-.plan { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.plan .streak { border-right: 1px solid var(--border); padding-right: 16px; }
-.plan .streak .big { font-size: 44px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
-.plan .streak .big small { font-size: 15px; font-weight: 600; color: var(--text-2); margin-left: 6px; }
-.plan .streak .best { font-size: 12px; color: var(--text-3); margin-top: 6px; }
-.plan .status { font-size: 14px; margin: 0 0 10px; }
-.prow { display: grid; grid-template-columns: 90px auto auto; justify-content: start; gap: 14px; align-items: center; margin: 6px 0; font-size: 13px; }
-.prow .pl { font-weight: 650; }
-.prow .pn { font-variant-numeric: tabular-nums; color: var(--text-2); }
-.pips { display: flex; gap: 5px; flex-wrap: wrap; }
-.pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--s1); display: inline-block; }
-.pips i.on { background: var(--s1); }
-.pips i.extra { border-color: var(--good); background: var(--good); }
-.pweeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 12px; }
-.pweeks span { height: 10px; border-radius: 3px; background: var(--grid); }
-.pweeks span.hit { background: var(--good); }
-.pweeks span.cur { outline: 1px dashed var(--text-3); outline-offset: 1px; }
-@media (max-width: 560px) {
-  .plan { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .plan .streak { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-}
 .empty { color: var(--text-3); padding: 24px 0; text-align: center; }
-.tools { display: flex; align-items: center; gap: 8px; }
-.rbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
-  border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rbtn { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--text); background: none; color: var(--text);
+  border-radius: 22px; min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.rbtn:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .rbtn:hover { color: var(--text); }
-.rbtn svg { width: 14px; height: 14px; }
+.rbtn svg { width: 16px; height: 16px; }
 .rbtn.busy svg { animation: spin 1.2s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 dialog#refresh { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 18px;
@@ -211,11 +202,11 @@ dialog#refresh::backdrop { background: rgb(0 0 0 / .35); }
 dialog#refresh h2 { font-size: 16px; margin: 0 0 6px; }
 dialog#refresh p, dialog#refresh li { font-size: 13px; color: var(--text-2); margin: 6px 0; }
 dialog#refresh ol { padding-left: 20px; margin: 6px 0; }
-dialog#refresh a { color: var(--s1); }
+dialog#refresh a { color: var(--s2); }
 dialog#refresh .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 dialog#refresh .acts button, dialog#refresh .acts a.primary { border: 1px solid var(--border); background: var(--surface); color: var(--text);
   border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
-dialog#refresh .acts .primary { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 600; }
+dialog#refresh .acts .primary { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
 dialog#refresh input[type=password] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
 dialog#refresh details { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
 dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
@@ -223,36 +214,72 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 .rstat .t { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; margin-left: auto; }
 .rstat.ok { color: var(--good-text); } .rstat.err { color: var(--bad-text); }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--text-3); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
-/* Main lifts board */
-.lifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.lift { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; cursor: pointer;
-  border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-width: 0; }
-.lift:hover, .lift[aria-pressed="true"] { background: color-mix(in srgb, var(--s1) 8%, transparent); }
-.lift .lh .pr-badge { flex: none; white-space: nowrap; }
-.lift .lh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.lift .ln { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lift .lv { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.lift .lv small { font-size: 13px; font-weight: 500; color: var(--text-2); }
-.lift .ls, .lift .lf { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.lift .lf.hot { color: var(--good-text); }
-.lift .spark { position: relative; height: 44px; margin: 6px 0 4px; }
-@media (max-width: 560px) { .lifts { grid-template-columns: 1fr 1fr; gap: 8px; } .lift { padding: 8px 10px; } .lift .lv { font-size: 19px; } .lift .lh { flex-wrap: wrap; gap: 2px 6px; } }
+/* This week: the plan as a loaded barbell */
+.week-hero { margin: 8px 0 0; }
+.week-hero .hh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 32px; }
+.week-hero h2 { font-size: clamp(56px, 9vw, 104px); font-weight: 900; line-height: .9; margin: 0; }
+.week-hero .lede { margin: 0; max-width: 470px; font-size: 18px; font-weight: 500; }
+.barbell { display: block; width: 100%; height: auto; margin-top: 18px; }
+.barbell .shaft, .rack .shaft { fill: var(--steel); } .barbell .grip { fill: var(--steel-2); } .barbell .collar { fill: var(--collar); }
+.barbell .slot, .rack .slot { fill: none; stroke: var(--slot); stroke-width: 3; stroke-dasharray: 7 6; }
+.plate { transition: opacity .25s ease; }
+.plate.new { animation: load .35s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes load { from { opacity: 0; transform: translateY(-14px); } }
+.platekey { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; color: var(--text-2); margin-top: 8px; align-items: center; }
+.platekey span { display: inline-flex; gap: 8px; align-items: center; }
+.platekey i { display: inline-block; width: 11px; border-radius: 3px; }
+.platekey i.slot { border: 2px dashed var(--slot); background: none; }
+.nextup { margin: 16px 0 0; padding: 14px 18px; background: var(--surface); border-radius: 12px; max-width: 780px; }
+.rackhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; margin-top: 40px; }
+.rackhead h2 { font-size: 30px; margin: 0; } .rackhead p { margin: 0; color: var(--text-2); }
+.rack { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.rack button { border: 0; background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); border-radius: 10px; padding: 8px 4px 6px; min-height: 64px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; cursor: pointer; }
+.rack button:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.rack button[aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 0 0 2px var(--text); }
+.rack svg { width: 100%; max-width: 72px; height: auto; }
+.rack .wl { font-size: 13px; font-weight: 600; white-space: nowrap; } .rack .wm { font-size: 12px; font-weight: 700; color: var(--text-3); } .rack .wm.hit { color: var(--good-text); }
+.yearline { margin: 64px 0 0; } .yearline h2 { font-size: 30px; margin: 0; }
+.yearline .says { margin: 14px 0 0; font-size: clamp(20px, 2.4vw, 26px); line-height: 1.35; font-weight: 500; max-width: 1000px; }
+.yearline .says b { font-family: var(--display); font-weight: 800; font-size: 1.95em; line-height: 1; }
+.yearline .then { margin: 10px 0 0; color: var(--text-2); max-width: 760px; }
+@media (max-width: 760px) { .rack { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* PR calculator (Gym tab) */
+.prcalc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px; align-items: start; }
+.liftlist { display: grid; gap: 2px; }
+.lift { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border: 0; background: none; color: inherit; font: inherit;
+  border-radius: 8px; padding: 10px 14px; min-height: 52px; cursor: pointer; width: 100%; }
+.lift:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.lift[aria-pressed="true"] { background: var(--bg); box-shadow: inset 4px 0 0 var(--s1); }
+.lift .ln { font-weight: 600; } .lift .lg { display: block; font-size: 13px; color: var(--text-3); }
+.lift .lgap { font-size: 14px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.calc { background: var(--bg); border-radius: 14px; padding: 22px; }
+.calc h3 { font-size: 32px; margin: 0; } .calc .facts { margin: 6px 0 0; color: var(--text-2); }
+.calc svg.spark { display: block; width: 100%; height: auto; margin: 16px 0 4px; overflow: visible; }
+.stepper { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.stepper button { width: 48px; height: 48px; border-radius: 24px; border: 0; background: var(--text); color: var(--bg); font-size: 24px; line-height: 1; cursor: pointer; }
+.stepper output { font-family: var(--display); font-weight: 800; font-size: 56px; min-width: 130px; text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
+.stepper output small { font-size: 24px; }
+.calc .answer { margin: 14px 0 0; font-size: 20px; font-weight: 600; min-height: 2.6em; }
+.calc .more { margin: 10px 0 0; }
+@media (max-width: 900px) { .prcalc { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 .key { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
 .key i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--s1); }
 .key i.dash { border-top-style: dashed; border-color: var(--text-3); }
-.key i.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--s3); }
-#tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; }
+.key i.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--pr); }
+#tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; z-index: 9; }
 @media (max-width: 520px) { .bars .row { grid-template-columns: 110px 1fr 40px; } .kpi .value { font-size: 24px; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="toprow"><h1 class="brand"><img src="static/logo.svg" alt="" width="32" height="32">Kinetic Lab</h1>
+  <div class="toprow"><div><h1 class="wordmark">Kinetic Lab</h1><div class="sub" id="subtitle"></div></div>
     <div class="tools">
       <button class="rbtn" id="refreshBtn" hidden title="Fetch new activities from Strava now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Refresh</span></button>
-      <div class="seg" role="group" aria-label="Distance units"><button data-u="imperial">mi</button><button data-u="metric">km</button></div>
+      <button class="rbtn" id="themeBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Dark</span></button>
+      <div class="seg units" role="group" aria-label="Distance units"><button data-u="imperial">mi</button><button data-u="metric">km</button></div>
     </div></div>
-  <div class="sub" id="subtitle"></div>
   <nav role="tablist">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
     <button role="tab" data-tab="gym">Gym</button>
@@ -265,9 +292,16 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 </header>
 <main>
   <section class="tab active" id="overview">
-    <div class="card" style="margin-bottom:14px" id="planCard" hidden><h2>This week</h2><p class="note" id="planNote"></p><div class="plan" id="plan"></div></div>
-    <div class="grid kpis" id="kpis"></div>
-    <div class="card" style="margin-top:14px" id="goalsCard"><h2>Goals</h2><p class="note" id="goalsNote"></p><div class="goals" id="goals"></div></div>
+    <div class="week-hero" id="weekHero">
+      <div class="hh"><h2 class="display" id="weekHead"></h2><p class="lede" id="weekLede" aria-live="polite"></p></div>
+      <svg class="barbell" id="barbell" viewBox="0 0 1000 230" role="img"></svg>
+      <div class="platekey" id="plateKey"></div>
+      <p class="nextup" id="nextUp" hidden></p>
+      <div class="rackhead"><h2>The last <span id="rackN">12</span> weeks</h2><p id="rackNote"></p></div>
+      <div class="rack" id="rack" role="group" aria-label="Recent weeks"></div>
+    </div>
+    <section class="yearline" id="yearLine" aria-labelledby="yearHead"><h2 id="yearHead"></h2><p class="says" id="yearSays"></p><p class="then" id="yearThen"></p></section>
+    <div class="card" style="margin-top:56px" id="goalsCard"><h2>Goals</h2><p class="note" id="goalsNote"></p><div class="goals" id="goals"></div></div>
     <div class="grid two" style="margin-top:14px">
       <div class="card"><h2>What's happening</h2><p class="note">Wins and nudges from your recent training</p><ul class="hl" id="highlights"></ul></div>
       <div class="card"><h2>Gym sessions per week</h2><p class="note">Last 26 weeks · dashed line is your weekly target</p><div class="chart"><canvas id="weeklyChart"></canvas></div></div>
@@ -295,7 +329,8 @@ dialog#refresh summary { cursor: pointer; font-size: 13px; font-weight: 600; }
       <div class="mb-callout" id="mbCallout"></div>
       <div class="scroll"><table class="mb" id="muscleBalance"></table></div>
       <div class="legend-row">Weekly sets vs target: <span class="sw" style="background:var(--heat0)"></span> none <span class="sw" style="background:var(--heat1)"></span> under half <span class="sw" style="background:var(--heat2)"></span> under <span class="sw" style="background:var(--heat3)"></span> on target <span class="sw" style="background:var(--heat4)"></span> above</div></div>
-    <div class="card" style="margin-top:14px"><h2>Your main lifts</h2><p class="note">Best estimated 1RM (Epley) for the lifts you train most · green dots are sessions that set a PR · click a lift for its full history</p><div class="lifts" id="lifts"></div></div>
+    <div class="card" style="margin-top:14px" id="prCard"><h2>What it takes to set a PR</h2><p class="note">Strength here is an estimated one-rep max, worked out from the weight and reps of your best set (Epley formula, counting up to 12 reps). Pick a lift, then a weight, to see how many reps beat your best.</p>
+      <div class="prcalc"><div class="liftlist" id="lifts" role="group" aria-label="Your main lifts"></div><div class="calc" id="calc"></div></div></div>
     <div class="grid wide-left" style="margin-top:14px">
       <div class="card"><h2>Exercises</h2><p class="note">Click a row to see its progress · 1RM est. (in your lifting unit) uses the Epley formula</p>
         <input type="search" id="exSearch" placeholder="Filter exercises">
@@ -372,7 +407,7 @@ const kpi = (label, value, unit, extra = "") =>
   if (!params.has("units") && saved && saved !== current) {
     params.set("units", saved); location.replace("?" + params + location.hash); return;
   }
-  document.querySelectorAll(".seg button").forEach(b => {
+  document.querySelectorAll(".seg.units button").forEach(b => {
     b.setAttribute("aria-pressed", b.dataset.u === current);
     b.onclick = () => {
       try { localStorage.setItem("units", b.dataset.u); } catch (e) {}
@@ -389,8 +424,33 @@ function updatedLabel() {
   if (mins < 24 * 60) return `${Math.round(mins / 60)} h ago`;
   return t.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
-document.getElementById("subtitle").textContent =
-  `${fmt(D.totals.activities)} activities since ${D.totals.first_day ?? "–"} · updated ${updatedLabel()}${D.public ? " · activity names hidden" : ""}`;
+{
+  const since = D.totals.first_day ? ` since ${new Date(D.totals.first_day + "T00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })}` : "";
+  const upd = updatedLabel();
+  document.getElementById("subtitle").textContent =
+    `${fmt(D.totals.activities)} activities${since}. Updated ${/^\d|just/.test(upd) ? upd : "on " + upd}.${D.public ? " Activity names are hidden." : ""}`;
+}
+
+// Light/dark switch: follows the system until you pick one, then remembers it in this browser
+(function () {
+  const btn = document.getElementById("themeBtn"), root = document.documentElement;
+  const dark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const label = () => {
+    const d = dark();
+    btn.querySelector("span").textContent = d ? "Light" : "Dark";
+    btn.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode");
+    btn.querySelector("path").setAttribute("d", d
+      ? "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"
+      : "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z");
+  };
+  label();
+  btn.onclick = () => {
+    const next = dark() ? "light" : "dark";
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    root.dataset.theme = next;
+    location.reload();  // charts read their colours once, so redraw them in the new theme
+  };
+})();
 
 // Tabs
 const charts = {};
@@ -413,6 +473,7 @@ Chart.defaults.plugins.tooltip.backgroundColor = css("--text");
 Chart.defaults.plugins.tooltip.titleColor = css("--surface");
 Chart.defaults.plugins.tooltip.bodyColor = css("--surface");
 Chart.defaults.maintainAspectRatio = false;
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
 const bar = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "bottom", maxBarThickness: 28 };
 const axes = (yTitle, extra = {}) => ({
   x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
@@ -421,39 +482,132 @@ const axes = (yTitle, extra = {}) => ({
 
 // ---------- Overview ----------
 const c = D.consistency, y = D.compare.year;
-const P = D.plan;
-document.getElementById("kpis").innerHTML = [
-  ...(P ? [] : [kpi("Gym this week", `${c.this_week}<small> / ${c.weekly_target}</small>`, "", c.this_week >= c.weekly_target ? `<span class="delta up">✓ target hit</span>` : `<span class="delta flat">${c.weekly_target - c.this_week} to go</span>`),
-  kpi("Weekly streak", c.current_streak_weeks, c.current_streak_weeks === 1 ? "week" : "weeks", `<span class="delta flat">best ${c.longest_streak_weeks}</span>`)]),
-  kpi("Since last gym day", c.days_since_gym ?? "–", c.days_since_gym === 1 ? "day" : "days"),
-  kpi("Gym sessions this year", fmt(y.current.gym_sessions), "", delta(y.change_pct.gym_sessions)),
-  kpi(`Run distance this year`, fmt(y.current.run_dist, 1), U.distance, delta(y.change_pct.run_dist)),
-  kpi(`Hiking climb this year`, fmt(y.current.hike_elev), U.elevation, delta(y.change_pct.hike_elev)),
-].join("");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const svgNS = "http://www.w3.org/2000/svg";
+// The weekly plan from goals.toml; without one, the gym target alone, from the weekly session counts
+const P = D.plan || (() => {
+  const wk = D.weekly.weeks.slice(-12), n = D.weekly.sessions.slice(-12), tgt = c.weekly_target;
+  return { items: [{ key: "gym", label: "Gym", target: tgt, done: c.this_week }], week_start: wk[wk.length - 1],
+    days_left: 7 - ((new Date(D.today + "T00:00").getDay() + 6) % 7) - 1, done: c.this_week >= tgt,
+    todo: `${tgt - c.this_week} gym session${tgt - c.this_week === 1 ? "" : "s"}`, streak: c.current_streak_weeks,
+    streak_before: c.current_streak_weeks, longest: c.longest_streak_weeks, hit_weeks: n.slice(0, -1).filter(v => v >= tgt).length,
+    history: wk.map((w, i) => ({ week: w, hit: n[i] >= tgt, counts: { gym: n[i] } })) };
+})();
+const PLATE = { gym: "--s1", run: "--s2", hike: "--s3", ride: "--s4" };
+const NOUN = { gym: ["gym session", "gym sessions"], run: ["run", "runs"], hike: ["hike", "hikes"], ride: ["ride", "rides"] };
+const noun = (it, n) => (NOUN[it.key] || [it.label.toLowerCase(), it.label.toLowerCase()])[n === 1 ? 0 : 1];
+const countsSay = counts => P.items.map(it => `${counts[it.key] || 0} ${noun(it, counts[it.key] || 0)}`)
+  .join(", ").replace(/, ([^,]*)$/, " and $1");
 
-// Weekly plan: streak of weeks where every [weekly] goal was hit
-if (P) {
-  document.getElementById("planCard").hidden = false;
-  const days = P.days_left === 1 ? "today is the last day" : `${P.days_left} days left`;
-  document.getElementById("planNote").textContent = `Week of ${shortDate(P.week_start)} · ${days} · set in goals.toml`;
-  const pips = it => Array.from({ length: Math.max(it.target, it.done) }, (_, i) =>
-    `<i class="${i < it.done ? (i < it.target ? "on" : "extra") : ""}"></i>`).join("");
-  const status = P.done
-    ? `<span class="up">✓ Week done.</span> ${P.streak === 1 ? "A new streak starts here." : `That's ${P.streak} weeks in a row.`}`
-    : P.streak_before
-      ? `<strong>${esc(P.todo)}</strong> to go to make it ${P.streak_before + 1} weeks in a row.`
-      : `<strong>${esc(P.todo)}</strong> to go to start a new streak.`;
-  const weekTip = w => `Week of ${shortDate(w.week)}: ` + P.items.map(it => `${w.counts[it.key]}/${it.target} ${it.label.toLowerCase()}`).join(", ") + (w.hit ? " ✓" : "");
-  document.getElementById("plan").innerHTML = `
-    <div class="streak"><div class="big">${P.streak}<small>week${P.streak === 1 ? "" : "s"}</small></div>
-      <div class="gs">${P.streak ? "in a row, every goal hit" : "no streak yet"}</div>
-      <div class="best">Best ${plural(P.longest, "week")} · goals hit in ${P.hit_weeks} of the last ${P.history.length - 1} weeks</div></div>
-    <div><p class="status">${status}</p>
-      ${P.items.map(it => `<div class="prow"><span class="pl">${esc(it.label)}</span><span class="pips" aria-label="${it.done} of ${it.target}">${pips(it)}</span>
-        <span class="pn">${it.done} / ${it.target}${it.done >= it.target ? ` <span class="up">✓</span>` : ""}</span></div>`).join("")}
-      <div class="gs" style="margin-top:12px">Last ${P.history.length} weeks</div><div class="pweeks" style="margin-top:4px" aria-label="Last ${P.history.length} weeks">${P.history.map((w, i) =>
-        `<span class="${w.hit ? "hit" : ""} ${i === P.history.length - 1 ? "cur" : ""}" title="${esc(weekTip(w))}"></span>`).join("")}</div></div>`;
+// Plates for one week: each logged session is a plate, each one still to do is a dashed outline.
+// Gym plates are bigger, so the two sports differ in size as well as colour.
+function plateRects(counts) {
+  const slots = [];
+  P.items.forEach(it => {
+    const done = counts[it.key] || 0, n = Math.max(it.target, done), big = it.key === "gym";
+    for (let i = 0; i < n; i++) slots.push({ it, done: i < done, big });
+  });
+  const room = 250, gap = 4;
+  const scale = Math.min(1, room / slots.reduce((a, s) => a + (s.big ? 34 : 28) + gap, 0));
+  let x = 278;
+  const left = slots.map(s => {
+    const w = (s.big ? 34 : 28) * scale, h = s.big ? 200 : 136;
+    x -= w + gap * scale;
+    return { x, w, h, y: 115 - h / 2, ...s };
+  });
+  return left.concat(left.map(p => ({ ...p, x: 1000 - p.x - p.w })));
 }
+function drawBar(svg, counts, opts = {}) {
+  svg.replaceChildren();
+  const rect = (attrs, cls) => { const r = document.createElementNS(svgNS, "rect"); for (const k in attrs) r.setAttribute(k, attrs[k]); if (cls) r.setAttribute("class", cls); svg.append(r); return r; };
+  rect({ x: 20, y: 104, width: 960, height: 22, rx: 4 }, "shaft");
+  if (!opts.mini) { rect({ x: 300, y: 108, width: 400, height: 14 }, "grip"); rect({ x: 282, y: 86, width: 16, height: 58, rx: 3 }, "collar"); rect({ x: 702, y: 86, width: 16, height: 58, rx: 3 }, "collar"); }
+  const rects = plateRects(counts);
+  rects.forEach((p, i) => {
+    const r = rect({ x: p.x, y: p.y, width: p.w, height: p.h, rx: opts.mini ? 8 : 6 }, p.done ? "plate" : "slot");
+    if (p.done) r.style.fill = `var(${PLATE[p.it.key] || "--s5"})`;
+    else if (opts.mini) { r.style.strokeWidth = 10; r.style.strokeDasharray = "22 16"; }
+    if (p.done && opts.animate && !reduceMotion) { r.classList.add("new"); r.style.animationDelay = `${(i % (rects.length / 2)) * 40}ms`; }
+  });
+}
+const weekLabel = w => new Date(w + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+let shownWeek = P.history.length - 1;
+function showWeek(i, animate) {
+  shownWeek = i;
+  const h = P.history[i], cur = i === P.history.length - 1;
+  const counts = cur ? Object.fromEntries(P.items.map(it => [it.key, it.done])) : h.counts;
+  const target = P.items.reduce((a, it) => a + it.target, 0);
+  const loaded = P.items.reduce((a, it) => a + Math.min(it.target, counts[it.key] || 0), 0);
+  const any = P.items.some(it => counts[it.key]);
+  const days = P.days_left === 0 ? "and today is the last day" : P.days_left === 1 ? "with 1 day left" : `with ${P.days_left} days left`;
+  let head, lede;
+  if (loaded >= target) {
+    head = "Fully loaded";
+    lede = cur ? `Plan done for this week: ${countsSay(counts)}. ${P.streak > 1 ? `That's ${P.streak} weeks in a row.` : "A new streak starts here."}`
+      : `Week of ${weekLabel(h.week)}: ${countsSay(counts)}. Plan hit.`;
+  } else if (!any) {
+    head = "Empty bar";
+    lede = cur ? `Nothing logged this week yet. ${P.todo} to go, ${days}.` : `Week of ${weekLabel(h.week)}: nothing logged.`;
+  } else {
+    head = `${loaded} of ${target} loaded`;
+    lede = cur ? `${P.todo} to go, ${days}.${P.streak_before ? ` Finish it to make ${P.streak_before + 1} weeks in a row.` : ""}`
+      : `Week of ${weekLabel(h.week)}: ${countsSay(counts)}. Short of the plan.`;
+  }
+  document.getElementById("weekHead").textContent = head;
+  document.getElementById("weekLede").textContent = lede.charAt(0).toUpperCase() + lede.slice(1);
+  const svg = document.getElementById("barbell");
+  svg.setAttribute("aria-label", `${head}. ${countsSay(counts)} logged against a plan of ${P.items.map(it => `${it.target} ${noun(it, it.target)}`).join(" and ")}.`);
+  drawBar(svg, counts, { animate });
+  document.querySelectorAll("#rack button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+(function () {
+  const H = P.history, cur = H.length - 1;
+  document.getElementById("plateKey").innerHTML = P.items.map(it =>
+    `<span><i style="height:${it.key === "gym" ? 24 : 17}px;background:var(${PLATE[it.key] || "--s5"})"></i>${esc(it.label)}</span>`).join("") +
+    `<span><i class="slot" style="height:24px"></i>Still to do</span><span>Your weekly plan: ${esc(P.items.map(it => `${it.target} ${noun(it, it.target)}`).join(" and "))}.</span>`;
+  document.getElementById("rackN").textContent = H.length;
+  const past = H.length - 1;
+  document.getElementById("rackNote").textContent = `Plan hit ${P.hit_weeks} of the last ${past} weeks.` +
+    (P.streak > 1 ? ` You're on ${P.streak} in a row.` : "") + (P.longest ? ` Your best run is ${plural(P.longest, "week")} in a row.` : "") + " Pick a week to load it onto the bar.";
+  const rack = document.getElementById("rack");
+  H.forEach((h, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    const counts = i === cur ? Object.fromEntries(P.items.map(it => [it.key, it.done])) : h.counts;
+    b.setAttribute("aria-label", `${i === cur ? "This week" : "Week of " + weekLabel(h.week)}: ${countsSay(counts)}${h.hit ? ", plan hit" : ""}`);
+    b.innerHTML = `<svg viewBox="40 5 270 220" aria-hidden="true"></svg><span class="wl">${weekLabel(h.week)}</span><span class="wm ${h.hit ? "hit" : ""}">${h.hit ? "Hit" : i === cur ? "Now" : "Missed"}</span>`;
+    drawBar(b.querySelector("svg"), counts, { mini: true });
+    b.onclick = () => showWeek(i, true);
+    rack.append(b);
+  });
+  showWeek(cur, true);
+
+  // What to train next: the major muscle groups that have waited longest
+  const mb = (D.muscle_balance?.groups || []).filter(g => !g.minor && g.days_since != null).sort((a, b) => b.days_since - a.days_since).slice(0, 3);
+  if (mb.length && c.days_since_gym != null) {
+    const last = c.days_since_gym === 0 ? "You trained today." : `Your last gym session was ${c.days_since_gym === 1 ? "yesterday" : c.days_since_gym + " days ago"}.`;
+    const el = document.getElementById("nextUp");
+    el.textContent = `${last} Waiting longest: ${mb.map((g, i) => `${i ? g.group.toLowerCase() : g.group} (${plural(g.days_since, "day")})`).join(", ")}.`;
+    el.hidden = false;
+  }
+})();
+
+// This year so far, as one sentence, coloured like the plates
+(function () {
+  const cy = y.current, py = y.previous, yr = D.years?.find(r => r.partial) || {};
+  document.getElementById("yearHead").textContent = `${new Date(D.today + "T00:00").getFullYear()} so far`;
+  const parts = [];
+  if (cy.gym_sessions) parts.push(`<b style="color:var(--s1)">${fmt(cy.gym_sessions)}</b> gym session${cy.gym_sessions === 1 ? "" : "s"}`);
+  if (cy.run_dist) parts.push(`<b style="color:var(--s2)">${fmt(cy.run_dist)}</b> ${U.distance === "mi" ? "miles" : "km"} run`);
+  if (cy.hike_elev) parts.push(`<b style="color:var(--s3)">${fmt(cy.hike_elev)}</b> ${U.elevation === "ft" ? "feet" : "metres"} climbed${yr.hikes ? ` on ${plural(yr.hikes, "hike")}` : ""}`);
+  parts.push(`<b>${fmt(cy.active_hours)}</b> hours moving`);
+  document.getElementById("yearSays").innerHTML = (parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0]) + ".";
+  const then = [];
+  if (py.gym_sessions || cy.gym_sessions) then.push(`${fmt(py.gym_sessions)} gym session${py.gym_sessions === 1 ? "" : "s"}`);
+  if (py.run_dist || cy.run_dist) then.push(`${fmt(py.run_dist, 1)} ${U.distance} run`);
+  if (py.hike_elev || cy.hike_elev) then.push(`${fmt(py.hike_elev)} ${U.elevation} climbed`);
+  document.getElementById("yearThen").textContent = then.length ? `By this date last year: ${then.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : "";
+})();
 
 document.getElementById("highlights").innerHTML = D.highlights.length
   ? D.highlights.map(h => `<li class="${h.kind}"><span class="ic" aria-label="${h.kind}">${h.kind === "win" ? "✓" : "!"}</span><span>${esc(h.text)}</span></li>`).join("")
@@ -602,7 +756,6 @@ document.getElementById("exTable").onclick = e => {
 };
 async function showExercise(name) {
   selected = name; renderExercises();
-  document.querySelectorAll(".lift").forEach(b => b.setAttribute("aria-pressed", b.dataset.ex === name));
   const r = STATIC ? { unit: U.weight, history: D.histories[name] || [] }
     : await fetch("api/exercise/" + encodeURIComponent(name) + location.search).then(r => r.json());
   const h = r.history, weighted = h.length && h[0].e1rm != null;
@@ -613,7 +766,7 @@ async function showExercise(name) {
     ? `Best estimated 1RM per session, ${r.unit} · ${h.length} sessions · ${fmt(first.e1rm)} → ${fmt(last.e1rm)} ${r.unit}${hasPr ? ` · ${plural(prs, "PR")}` : ""}` +
       (hasPr ? `<br><span class="key"><i></i>Each session</span><span class="key"><i class="dash"></i>All-time best</span><span class="key"><i class="dot"></i>New PR</span>` : "")
     : `${h[0]?.duration_s != null ? "Total seconds" : "Total reps"} per session · ${h.length} sessions`;
-  const dense = h.length > 60, green = css("--s3"), blue = css("--s1"), surface = css("--surface");
+  const dense = h.length > 60, green = css("--pr"), blue = css("--s1"), surface = css("--surface");
   charts.ex?.destroy();
   charts.ex = new Chart(document.getElementById("exChart"), {
     type: "line",
@@ -630,39 +783,66 @@ async function showExercise(name) {
         afterLabel: i => !weighted ? "" : h[i.dataIndex].pr ? "★ New PR" : h[i.dataIndex].best != null ? `All-time best then: ${fmt(h[i.dataIndex].best, 1)} ${r.unit}` : "" } } } },
   });
 }
-// Main lifts board: best e1RM, latest PR and a sparkline per lift
+// What it takes to set a PR: for each main lift, the reps at a chosen weight that beat its best estimated 1RM.
+// Mirrors analysis.epley_1rm: one rep counts as the weight itself, and reps past 12 don't raise the estimate.
+const E1RM_MAX_REPS = 12;
+const e1rm = (w, r) => r <= 0 ? 0 : r === 1 ? w : w * (1 + Math.min(r, E1RM_MAX_REPS) / 30);
 (function () {
-  const el = document.getElementById("lifts"), lifts = D.lifts || [];
-  if (!lifts.length) { el.innerHTML = `<div class="empty">Log a lift 5 times to see it here.</div>`; return; }
-  el.innerHTML = lifts.map((l, i) => {
-    const fresh = l.days_since_pr != null && l.days_since_pr <= 30, lastWasPr = l.last_pr === l.last_day;
-    const foot = lastWasPr ? `Last session set a PR`
-      : `Last ${shortDate(l.last_day)}: ${fmt(l.last)} · ${l.to_pr > 0 ? `${fmt(l.to_pr, 1)} ${U.weight} to a PR` : "matched your best"}`;
-    const since = l.last_pr ? `last PR ${fresh ? shortDate(l.last_pr) : longDate(l.last_pr)}` : "no PR yet";
-    return `<button class="lift" data-ex="${esc(l.exercise)}" aria-pressed="false">
-      <div class="lh"><span class="ln" title="${esc(l.exercise)}">${esc(l.exercise)}</span>${fresh ? `<span class="pr-badge">New PR</span>` : ""}</div>
-      <div class="lv">${fmt(l.best)} <small>${U.weight}</small></div>
-      <div class="ls">${l.best_set} · ${plural(l.prs, "PR")}, ${since}</div>
-      <div class="spark"><canvas id="spark${i}" aria-label="Estimated 1RM trend for ${esc(l.exercise)}"></canvas></div>
-      <div class="lf ${lastWasPr ? "hot" : ""}">${foot}</div></button>`;
+  const list = document.getElementById("lifts"), calc = document.getElementById("calc"), lifts = D.lifts || [];
+  if (!lifts.length) { document.getElementById("prCard").querySelector(".prcalc").innerHTML = `<div class="empty">Log a lift 5 times to see it here.</div>`; return; }
+  const W = U.weight, step = W === "kg" ? 2.5 : 5;
+  const short = n => n.replace(/ \((Machine|Cable)\)$/, "");
+  const setTxt = s => s ? s.replace(" x ", ` ${W} × `) : "";
+  let sel = 0, weight = null;
+  list.innerHTML = lifts.map((l, i) => {
+    const gap = l.best - l.last, fresh = l.days_since_pr != null && l.days_since_pr <= 30;
+    return `<button class="lift" type="button" data-i="${i}" aria-pressed="false"><span><span class="ln">${esc(short(l.exercise))}</span>${fresh ? ` <span class="pr-badge">New PR</span>` : ""}<span class="lg">${esc(l.muscle_group)}</span></span>
+      <span class="lgap">${gap < 0.5 ? "At your best" : `${fmt(gap)} ${W} below best`}</span></button>`;
   }).join("");
-  const green = css("--s3"), blue = css("--s1");
-  lifts.forEach((l, i) => {
-    const t = l.trend;
-    charts["spark" + i] = new Chart(document.getElementById("spark" + i), {
-      type: "line",
-      data: { labels: t.map(x => x.day), datasets: [{ data: t.map(x => x.e1rm), borderColor: blue, borderWidth: 2, cubicInterpolationMode: "monotone",
-        pointRadius: t.map(x => x.pr ? 3.5 : 0), pointBackgroundColor: t.map(x => x.pr ? green : blue), pointBorderWidth: 0, pointHoverRadius: 4, pointHitRadius: 6 }] },
-      options: { animation: false, layout: { padding: 4 }, interaction: { mode: "index", intersect: false },
-        scales: { x: { display: false }, y: { display: false } },
-        plugins: { tooltip: { displayColors: false, callbacks: { title: i => shortDate(i[0].label),
-          label: i => `${fmt(i.raw, 1)} ${U.weight}${t[i.dataIndex].pr ? " · New PR" : ""}` } } } },
-    });
-  });
-  el.onclick = e => {
-    const b = e.target.closest(".lift");
-    if (b) { showExercise(b.dataset.ex); document.getElementById("exTitle").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  function answer(l, w) {
+    for (let r = 1; r <= E1RM_MAX_REPS; r++) if (e1rm(w, r) > l.best + 1e-9)
+      return r === 1 ? `One rep at ${fmt(w, 1)} ${W} beats your best.` : `Do ${r} reps at ${fmt(w, 1)} ${W} to beat your best.`;
+    const need = Math.ceil((l.best / (1 + E1RM_MAX_REPS / 30) + 1e-9) / step) * step;
+    const minW = e1rm(need, E1RM_MAX_REPS) > l.best ? need : need + step;
+    return `Even ${E1RM_MAX_REPS} reps at ${fmt(w, 1)} ${W} won't get there, because reps past ${E1RM_MAX_REPS} don't count. Try ${fmt(minW, 1)} ${W}.`;
+  }
+  function draw() {
+    const l = lifts[sel], t = l.trend, n = t.length;
+    list.querySelectorAll(".lift").forEach((b, i) => b.setAttribute("aria-pressed", i === sel));
+    const vals = t.map(p => p.e1rm), lo = Math.min(...vals) * 0.95, hi = Math.max(l.best, ...vals) * 1.03;
+    const X = i => n === 1 ? 200 : 5 + i / (n - 1) * 390, Y = v => 105 - (v - lo) / (hi - lo || 1) * 100;
+    const pts = t.map((p, i) => `${X(i).toFixed(1)},${Y(p.e1rm).toFixed(1)}`).join(" ");
+    const lastTxt = l.last_set ? `Last time ${setTxt(l.last_set)} on ${shortDate(l.last_day)}.` : `Last session ${shortDate(l.last_day)}: ${fmt(l.last)} ${W}.`;
+    calc.innerHTML = `<h3>${esc(short(l.exercise))}</h3>
+      <p class="facts">Best ${setTxt(l.best_set)} on ${longDate(l.best_day)}, an estimated ${fmt(l.best, 1)} ${W}. ${lastTxt}</p>
+      <svg class="spark" viewBox="0 0 400 110" role="img" aria-label="Estimated one-rep max over your last ${n} sessions, best ${fmt(l.best, 1)} ${W}">
+        <line x1="0" x2="400" y1="${Y(l.best)}" y2="${Y(l.best)}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <polyline points="${pts}" fill="none" stroke="var(--s1)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        ${t.map((p, i) => p.pr ? `<circle cx="${X(i)}" cy="${Y(p.e1rm)}" r="5.5" fill="var(--pr)" stroke="var(--bg)" stroke-width="2"/>` : "").join("")}
+      </svg>
+      <p class="note" style="margin:0">Your last ${plural(n, "session")}. Gold dots are PRs. The dashed line is your best.</p>
+      <div class="stepper"><button type="button" data-d="-1" aria-label="${step} ${W} lighter">−</button><output aria-live="off">${fmt(weight, 1)}<small> ${W}</small></output><button type="button" data-d="1" aria-label="${step} ${W} heavier">+</button></div>
+      <p class="answer" aria-live="polite">${answer(l, weight)}</p>
+      <button type="button" class="linkbtn more">See every session of this lift</button>`;
+  }
+  list.onclick = e => {
+    const b = e.target.closest(".lift"); if (!b) return;
+    sel = +b.dataset.i; const l = lifts[sel];
+    weight = l.last_weight ?? Math.round(l.last / (1 + 10 / 30) / step) * step;
+    draw();
   };
+  calc.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.d) {
+      weight = Math.max(step, Math.round((weight + step * +b.dataset.d) * 1e6) / 1e6);
+      calc.querySelector("output").innerHTML = `${fmt(weight, 1)}<small> ${W}</small>`;
+      calc.querySelector(".answer").textContent = answer(lifts[sel], weight);
+    } else if (b.classList.contains("more")) {
+      showExercise(lifts[sel].exercise);
+      document.getElementById("exTitle").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    }
+  };
+  list.querySelector(".lift").click();
 })();
 renderExercises();
 const firstWeighted = [...D.exercises].filter(e => e.best_e1rm).sort((a, b) => b.sessions - a.sessions)[0];
@@ -704,7 +884,7 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
 
   const pm = g.pr_months;
   charts.prs = new Chart(document.getElementById("prChart"), {
-    type: "bar", data: { labels: pm.months.map(monthLabel), datasets: [{ data: pm.prs, backgroundColor: css("--s3"), ...bar }] },
+    type: "bar", data: { labels: pm.months.map(monthLabel), datasets: [{ data: pm.prs, backgroundColor: css("--pr"), ...bar }] },
     options: { scales: axes("PRs"), plugins: { tooltip: { callbacks: { label: i => `${i.raw} PRs · ${pm.sessions[i.dataIndex]} gym sessions` } } } },
   });
 
@@ -714,7 +894,7 @@ document.getElementById("prTable").innerHTML = D.recent_prs.length
       gains.map(x => `<tr class="click" data-ex="${esc(x.exercise)}"><td>${esc(x.exercise)}<div class="note" style="margin:0">${x.sessions} sessions since ${longDate(x.since)}</div></td><td class="num">${fmt(x.first, 1)}</td><td class="num">${fmt(x.best, 1)}</td><td class="num">${delta(x.pct)}</td>
         <td><div class="minibar" style="width:${Math.max(0, x.pct) / top * 100}%"></div></td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="empty">Log an exercise 5 times to see how far you've come.</td></tr></tbody>`;
-  document.getElementById("gains").onclick = e => { const tr = e.target.closest("tr[data-ex]"); if (tr) { showExercise(tr.dataset.ex); document.getElementById("exTitle").scrollIntoView({ behavior: "smooth", block: "center" }); } };
+  document.getElementById("gains").onclick = e => { const tr = e.target.closest("tr[data-ex]"); if (tr) { showExercise(tr.dataset.ex); document.getElementById("exTitle").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); } };
 
   barsList(document.getElementById("repRanges"), g.rep_ranges.map(r => [r.label, r.sets]), "");
   barsList(document.getElementById("weekdays"), g.weekdays.labels.map((l, i) => [l, g.weekdays.sessions[i]]), "");
@@ -728,7 +908,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function goalHtml(g) {
   const bar = (done, target, expected) => `<div class="gbar" role="img" aria-label="${done} of ${target}">
-    <div class="gfill" style="width:${Math.min(100, done / target * 100)}%"></div>
+    <div class="gfill" style="width:${Math.min(100, done / target * 100)}%;background:var(${PLATE[g.key] || "--s5"})"></div>
     ${expected != null && expected < target && done < target ? `<div class="gmark" style="left:${expected / target * 100}%" title="Where you'd be on an even pace: ${fmt(expected, 1)}"></div>` : ""}</div>`;
   let html = `<div class="goal"><div class="ghead"><span class="gl">${esc(g.label)}</span></div>`;
   const y = g.yearly, m = g.monthly;
@@ -736,7 +916,7 @@ function goalHtml(g) {
     const ahead = y.ahead, done = y.done >= y.target;
     const status = done ? `<span class="up">✓ Goal reached${y.done > y.target ? `, ${y.done - y.target} over` : ""}</span>`
       : ahead >= 0 ? `<span class="up">✓ ${fmt(ahead)} ahead of pace</span> · on track for ${y.projected}`
-      : `<span class="warn">! ${fmt(-ahead)} behind pace</span> · ${y.left} to go in ${fmt(y.weeks_left, 0)} weeks (${fmt(y.left / Math.max(1, y.weeks_left), 1)}/week)`;
+      : `<span class="warn">! ${fmt(-ahead)} behind pace</span> · ${y.left} to go in ${plural(Math.max(1, Math.round(y.weeks_left)), "week")} (${fmt(y.left / Math.max(1, y.weeks_left), 1)}/week)`;
     html += `<div class="grow"><span class="gp">This year</span><span class="gn"><strong>${y.done}</strong> / ${y.target}</span></div>${bar(y.done, y.target, y.expected)}<div class="gs">${status} · last year ${y.last_year}</div>`;
   }
   if (m) {
@@ -757,14 +937,14 @@ function goalHtml(g) {
   document.getElementById("goals").innerHTML = D.goals.map(goalHtml).join("");
 })();
 
-function yoyChart(canvas, yoy, idx, unit, decimals, goalTarget) {
+function yoyChart(canvas, yoy, idx, unit, decimals, goalTarget, colorVar = "--s1") {
   const years = Object.keys(yoy).sort().reverse();
   const cur = String(new Date(D.today + "T00:00").getFullYear());
-  const muted = [css("--text-2"), css("--text-3"), css("--text-3")];
+  const muted = [css("--text-3"), css("--text-3"), css("--text-3")];
   const ds = years.map((y, i) => {
     const pts = yoy[y].map(p => ({ x: p[0], y: p[idx] }));
     if (pts.length) pts.unshift({ x: 1, y: 0 });
-    const color = y === cur ? css("--s1") : i <= 1 ? css("--s2") : muted[Math.min(i - 2, 2)];
+    const color = y === cur ? css(colorVar) : i <= 1 ? css("--text-2") : muted[Math.min(i - 2, 2)];
     return { type: "line", label: y, data: pts, stepped: "before", borderColor: color, backgroundColor: color,
       borderWidth: y === cur ? 2.5 : 1.5, borderDash: i >= 2 ? [4, 3] : [], pointRadius: 0, pointHitRadius: 6 };
   });
@@ -870,7 +1050,7 @@ function renderSport(root) {
   function drawVolume() {
     const [mLabel, mUnit, dec] = MET[metric], unitTxt = metric === "n" ? cfg.noun + "s" : mUnit;
     charts[id("yoy")]?.destroy();
-    charts[id("yoy")] = yoyChart(document.getElementById(id("yoy")), S.yoy, IDX[metric], unitTxt, dec, metric === "n" ? goal?.yearly?.target : null);
+    charts[id("yoy")] = yoyChart(document.getElementById(id("yoy")), S.yoy, IDX[metric], unitTxt, dec, metric === "n" ? goal?.yearly?.target : null, cfg.color);
     document.getElementById(id("yoyNote")).textContent = `${mLabel} so far each year (${unitTxt})` + (metric === "n" && goal?.yearly ? " · dashed line is the pace for your yearly goal" : "");
     const mk = (cid, labels, values, title, goalLine) => {
       charts[cid]?.destroy();
@@ -1001,7 +1181,7 @@ document.querySelectorAll(".sport").forEach(renderSport);
     document.getElementById("sportNote").textContent = `Sessions per year · longest: ${L.name} on ${shortDate(L.day)}, ${fmt(L.hours, 1)} h${L.dist ? `, ${fmt(L.dist, 1)} ${U.distance}` : ""}`;
     charts.sport?.destroy();
     charts.sport = new Chart(document.getElementById("sportYearly"), {
-      type: "bar", data: { labels: x.yearly.map(y => y.year), datasets: [{ data: x.yearly.map(y => y.count), backgroundColor: css("--s1"), ...bar }] },
+      type: "bar", data: { labels: x.yearly.map(y => y.year), datasets: [{ data: x.yearly.map(y => y.count), backgroundColor: css("--s5"), ...bar }] },
       options: { scales: axes("sessions"), plugins: { tooltip: { callbacks: { label: i => { const y = x.yearly[i.dataIndex];
         return `${y.count} sessions · ${fmt(y.hours, 1)} h${y.dist != null ? ` · ${fmt(y.dist, 1)} ${U.distance}` : ""}`; } } } } },
     });
@@ -1127,8 +1307,8 @@ const Acts = (function () {
     }
     return `<div class="exblock"><div class="hd"><span class="nm">Splits</span><span class="cmp">${note}</span></div><div class="splits">` +
       rows.map(r => `<div class="sp"><span>${r.full ? r.i : fmt(r.m / unitM, 2)}</span><span class="num">${pace(r.p)}</span>
-        <div class="track"><div class="fill" style="width:${Math.max(8, (1 / r.p) / maxSpeed * 100)}%;${r.full && r.p === fastest ? "background:var(--s3)" : ""}"></div></div>
-        <span class="el">${Math.round(toElev(r.e)) === 0 ? "0" : (toElev(r.e) > 0 ? "+" : "−") + fmt(Math.abs(toElev(r.e)))} ${U.elevation}</span>
+        <div class="track"><div class="fill" style="width:${Math.max(8, (1 / r.p) / maxSpeed * 100)}%;${r.full && r.p === fastest ? "background:var(--pr)" : ""}"></div></div>
+        <span class="el">${r.e == null || isNaN(toElev(r.e)) ? "" : `${Math.round(toElev(r.e)) === 0 ? "0" : (toElev(r.e) > 0 ? "+" : "−") + fmt(Math.abs(toElev(r.e)))} ${U.elevation}`}</span>
         <span>${r.full && r.p === fastest && full.length > 1 ? `<span class="tag">fastest</span>` : r.full && r.p === slowest && full.length > 2 ? `<span class="tag">slowest</span>` : ""}</span></div>`).join("") +
       `</div></div>`;
   }
@@ -1195,7 +1375,7 @@ const Acts = (function () {
   function placeDetail(scroll) {
     // On phones the details open right under the tapped row.
     const row = listEl.querySelector(`.act-row[data-i="${cur}"]`);
-    if (row) { row.after(detailEl); if (scroll) row.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (row) { row.after(detailEl); if (scroll) row.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); }
   }
   function go(step) {
     const pos = shown.findIndex(x => x.i === cur), next = shown[pos + step];

@@ -331,6 +331,7 @@ def test_lift_board_and_pr_flags(tmp_path):
     b = data["lifts"][0]
     assert b["best"] == pytest.approx(155 * (1 + 5 / 30), abs=0.1) and b["best_day"] == "2026-06-01"
     assert b["best_set"] == "155 x 5" and b["last_day"] == "2026-11-09"
+    assert b["last_set"] == "150 x 5" and b["last_weight"] == 150  # the warm-up never counts
     assert b["prs"] == 2 and b["last_pr"] == "2026-06-01" and b["days_since_pr"] == (TODAY - date(2026, 6, 1)).days
     assert b["to_pr"] == pytest.approx(5 * (1 + 5 / 30), abs=0.2)
     assert [t["pr"] for t in b["trend"]] == [False, True, False, True, False]

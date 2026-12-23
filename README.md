@@ -12,13 +12,17 @@ workout description. No Hevy Pro subscription is needed.
 
 ## What you get
 
-- **Overview:** this week's plan and your streak of weeks hitting it, wins and nudges ("New PR on Squat",
-  "9 days since you trained legs"), a year of active days, this year vs last
-  year, all-time bests to chase, hours per month by sport, and a year-by-year
-  table.
-- **Gym:** lifetime totals, weekly volume, PRs per month, how much stronger
-  you are on each lift since your first session, estimated one-rep max over
-  time, muscle balance (weekly sets per muscle group against a
+- **Overview:** this week's plan drawn as a barbell. Every gym session or run
+  you log adds a plate, and dashed outlines show what's left. Below it, the last
+  12 weeks sit in a row; pick one to load it onto the bar. Then the muscle groups
+  that have waited longest, the year so far in one line, goals, wins and nudges
+  ("New PR on Squat", "9 days since you trained legs"), a year of active days,
+  this year vs last year, all-time bests to chase, hours per month by sport, and
+  a year-by-year table.
+- **Gym:** lifetime totals, weekly volume, PRs per month, a PR calculator (pick
+  one of your main lifts and a weight, and it tells you how many reps beat your
+  best), how much stronger you are on each lift since your first session,
+  estimated one-rep max over time, muscle balance (weekly sets per muscle group against a
   target range, with under-trained groups called out), rep ranges and favourite training days.
 - **Running, Hiking and Cycling** share one layout: this week / this year /
   all time, weekly streak, your goal, this year vs past years, weekly and
@@ -34,7 +38,7 @@ workout description. No Hevy Pro subscription is needed.
   to last time. Open a run to see its splits, best efforts, cadence, stops and
   how it ranks against runs of a similar distance.
 
-Switch between miles and kilometres in the top corner.
+Switch between miles and kilometres, and between light and dark mode, in the top corner. Dark mode follows your system setting until you pick one.
 
 ### Goals
 
