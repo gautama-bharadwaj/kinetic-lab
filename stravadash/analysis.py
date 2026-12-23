@@ -45,6 +45,9 @@ class Units:
         return kg * (KG_TO_LB if self.weight == "lb" else 1.0)
 
 
+E1RM_MAX_REPS = 12  # reps past this don't raise the estimate; the page's PR calculator uses the same cap
+
+
 def epley_1rm(weight: float, reps: int) -> float:
     """Estimated one-rep max. Only meaningful for sets of roughly 1-12 reps."""
     if reps <= 0:
@@ -127,7 +130,7 @@ def _working_sets(sets: pd.DataFrame, units: Units) -> pd.DataFrame:
     ws = sets[(sets["set_type"] != "warmup") & (sets["weight_kg"].fillna(0) > 0) & (sets["reps"].fillna(0) > 0)].copy()
     ws["w"] = units.wt(ws["weight_kg"]).round(1)
     ws["volume"] = ws["w"] * ws["reps"]
-    capped = ws["reps"].clip(upper=12)
+    capped = ws["reps"].clip(upper=E1RM_MAX_REPS)
     ws["e1rm"] = [round(epley_1rm(w, r), 1) for w, r in zip(ws["w"], capped)]
     return ws
 
@@ -628,6 +631,8 @@ def lift_board(sets: pd.DataFrame, units: Units, today: date, limit: int = 8, mi
         best_set = sets_that_day.loc[sets_that_day["e1rm"].idxmax()]
         last, prs = g.iloc[-1], g[g["pr"]]
         last_pr = prs["day"].max() if len(prs) else None
+        sets_last = ws[(ws["exercise"] == name) & (ws["day"] == last["day"])]
+        last_set = sets_last.loc[sets_last["e1rm"].idxmax()]
         rows.append({
             "exercise": name,
             "muscle_group": muscle_group(name),
@@ -638,6 +643,8 @@ def lift_board(sets: pd.DataFrame, units: Units, today: date, limit: int = 8, mi
             "best_set": f"{best_set['w']:g} x {int(best_set['reps'])}",
             "last": float(last["e1rm"]),
             "last_day": str(last["day"]),
+            "last_set": f"{last_set['w']:g} x {int(last_set['reps'])}",
+            "last_weight": float(last_set["w"]),
             "to_pr": round(float(g["e1rm"].max() - last["e1rm"]), 1),
             "prs": int(len(prs)),
             "last_pr": str(last_pr) if last_pr is not None else None,
